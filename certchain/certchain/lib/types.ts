@@ -1,0 +1,100 @@
+export type CertStatus = 'valid' | 'dicabut';
+export type DocType = 'Ijazah' | 'Transkrip';
+export type Role = 'issuer' | 'holder' | 'admin';
+
+export interface Certificate {
+  id: string;
+  name: string;
+  nim: string;
+  email: string;
+  program: string;
+  type: DocType;
+  graduatedAt: string;
+  issuedAt: string;
+  institution: string;
+  issuer: string;
+  status: CertStatus;
+  docHash: string;
+  txHash: string;
+  block: number;
+  revokedAt?: string;
+  reason?: string;
+}
+
+export type TxType = 'terbit' | 'cabut' | 'gagal' | 'setuju' | 'nonaktifkan' | 'jeda';
+
+export interface Tx {
+  hash: string;
+  block: number;
+  at: string;
+  type: TxType;
+  label: string;
+  ref: string;
+  inst: string;
+}
+
+export interface VerificationLog {
+  id: string | null;
+  q: string;
+  via: string;
+  at: string;
+  result: CertStatus | 'tidak';
+}
+
+export interface Institution {
+  id: string;
+  name: string;
+  code: string;
+  wallet: string;
+  status: 'aktif' | 'menunggu' | 'nonaktif' | 'ditolak';
+  approvedAt?: string;
+  submittedAt?: string;
+  email?: string;
+}
+
+export interface User {
+  name: string;
+  email: string;
+  role: 'Issuer' | 'Holder' | 'Admin';
+  org: string;
+  status: 'aktif' | 'ditangguhkan';
+}
+
+export interface Settings {
+  network: 'sepolia' | 'amoy';
+  paused: boolean;
+  contract: string;
+  gasLimit: number;
+}
+
+export interface Session {
+  role: Role;
+  name: string;
+  wallet?: string;
+  email?: string;
+}
+
+export interface DB {
+  v: 1;
+  session: Session | null;
+  seq: number;
+  block: number;
+  certs: Certificate[];
+  tx: Tx[];
+  vlogs: VerificationLog[];
+  institutions: Institution[];
+  users: User[];
+  settings: Settings;
+}
+
+export interface Draft {
+  name: string;
+  nim: string;
+  email: string;
+  program: string;
+  type: DocType;
+  grad: string;
+  fileName: string;
+  fileSize: number;
+  hash: string;
+}
