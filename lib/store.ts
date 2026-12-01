@@ -4,7 +4,7 @@ import { CONTRACT, ISSUER_WALLET, PROGRAMS, UNR, byAtDesc, hex } from './utils';
 // Fase 1: data disimpan di localStorage browser.
 // Fase 2: ganti fungsi di file ini dengan pemanggilan smart contract (lib/contract.ts).
 
-const KEY = 'certchain-demo-v1';
+const KEY = 'certchain-demo-v2';
 
 export const emptyDraft = (): Draft => ({
   name: '',
@@ -68,12 +68,12 @@ export function seed(): DB {
       { id: 'CERT-2026-001', q: 'CERT-2026-001', via: 'QR', at: '2026-10-08T11:20:00+07:00', result: 'valid' }
     ],
     institutions: [
-      { id: 'i1', name: UNR, code: '[KODE PT]', wallet: ISSUER_WALLET, status: 'aktif', approvedAt: '2026-03-03T10:00:00+07:00' },
-      { id: 'i2', name: 'Universitas Mandala Kencana', code: '[KODE PT]', wallet: '0x5aB3c1D9e7F04b2A6c8E1d3F5a7B9c0E2d4F6a81', status: 'aktif', approvedAt: '2026-04-12T10:00:00+07:00' },
-      { id: 'i3', name: 'Sekolah Tinggi Ekonomi Garuda', code: '[KODE PT]', wallet: '0x3cD8a2E6f1B94c7D0e5A3b8C6d1F9e2A7c4B0d55', status: 'aktif', approvedAt: '2026-10-11T11:20:00+07:00' },
-      { id: 'i4', name: 'Politeknik Harapan Bangsa', code: '[KODE PT]', wallet: '0x9E4b2c7A1d8F3e6B0a5C9d2E4f7A1b3C6d8E7C10', status: 'menunggu', submittedAt: '2026-10-13T08:30:00+07:00' },
-      { id: 'i5', name: 'Institut Teknologi Cendana', code: '[KODE PT]', wallet: '0x2F81d4B7e0A3c6F9b2D5e8A1c4F7b0E3d6A9a3D5', status: 'menunggu', submittedAt: '2026-10-12T13:10:00+07:00' },
-      { id: 'i6', name: 'Akademi Seni Lontar', code: '[KODE PT]', wallet: '0x6Db2e9F4a7C0d3B6e1A8f5C2d9B4e7A0c3F6b1E8', status: 'nonaktif', approvedAt: '2025-11-02T10:00:00+07:00' }
+      { id: 'i1', name: UNR, code: '031024', wallet: ISSUER_WALLET, status: 'aktif', approvedAt: '2026-03-03T10:00:00+07:00' },
+      { id: 'i2', name: 'Universitas Mandala Kencana', code: '041087', wallet: '0x5aB3c1D9e7F04b2A6c8E1d3F5a7B9c0E2d4F6a81', status: 'aktif', approvedAt: '2026-04-12T10:00:00+07:00' },
+      { id: 'i3', name: 'Sekolah Tinggi Ekonomi Garuda', code: '032156', wallet: '0x3cD8a2E6f1B94c7D0e5A3b8C6d1F9e2A7c4B0d55', status: 'aktif', approvedAt: '2026-10-11T11:20:00+07:00' },
+      { id: 'i4', name: 'Politeknik Harapan Bangsa', code: '051203', wallet: '0x9E4b2c7A1d8F3e6B0a5C9d2E4f7A1b3C6d8E7C10', status: 'menunggu', submittedAt: '2026-10-13T08:30:00+07:00' },
+      { id: 'i5', name: 'Institut Teknologi Cendana', code: '043318', wallet: '0x2F81d4B7e0A3c6F9b2D5e8A1c4F7b0E3d6A9a3D5', status: 'menunggu', submittedAt: '2026-10-12T13:10:00+07:00' },
+      { id: 'i6', name: 'Akademi Seni Lontar', code: '061072', wallet: '0x6Db2e9F4a7C0d3B6e1A8f5C2d9B4e7A0c3F6b1E8', status: 'nonaktif', approvedAt: '2025-11-02T10:00:00+07:00' }
     ],
     users: [
       { name: 'Dewi Anggraini', email: 'dewi.a@unr.example', role: 'Issuer', org: UNR, status: 'aktif' },

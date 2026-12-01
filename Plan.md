@@ -14,7 +14,7 @@
 
 ## 2. Detail aplikasi
 
-CertChain adalah web app mobile-first untuk menerbitkan dan memverifikasi ijazah atau transkrip. Hash SHA-256 setiap dokumen dicatat di smart contract, sehingga siapa pun bisa mengecek keasliannya tanpa menghubungi kampus.
+CertChain adalah web app responsif (tampilan HP dan tampilan website di laptop) untuk menerbitkan dan memverifikasi ijazah atau transkrip. Hash SHA-256 setiap dokumen dicatat di smart contract, sehingga siapa pun bisa mengecek keasliannya tanpa menghubungi kampus.
 
 | Peran | Cara masuk | Fitur utama |
 | --- | --- | --- |

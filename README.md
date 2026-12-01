@@ -1,6 +1,7 @@
 # CertChain
 
-Web app mobile-first untuk menerbitkan dan memverifikasi ijazah serta transkrip berbasis blockchain.
+Web app untuk menerbitkan dan memverifikasi ijazah serta transkrip berbasis blockchain.
+Tampilannya menyesuaikan layar: di HP memakai tab bar di bawah, di laptop atau komputer (lebar 960 px ke atas) memakai tata letak website dengan menu samping dan tabel.
 Hash SHA-256 dokumen dicatat di smart contract, sehingga siapa pun bisa mengecek keasliannya tanpa menghubungi kampus.
 
 Prototipe Fase 1: semua halaman sudah jalan dengan data contoh di browser (localStorage).
@@ -31,10 +32,11 @@ Data tersimpan di browser masing-masing. Untuk mengembalikan data contoh: Admin,
 
 ## Alur yang bisa dicoba
 
-1. Masuk sebagai Kampus, terbitkan sertifikat dengan PDF apa saja.
+1. Masuk sebagai Kampus, terbitkan sertifikat dengan PDF apa saja. Di laptop, PDF bisa langsung diseret ke kotak Unggah cepat di Beranda atau ke form penerbitan. Kalau nama file berisi NIM 10 digit (misalnya `2201234567_ijazah.pdf`), kolom NIM terisi otomatis.
 2. Di Verifikasi, unggah PDF yang sama: hasilnya **Valid**. Ubah PDF sedikit saja: hasilnya **Tidak ditemukan**.
 3. Pindai QR di halaman Sertifikat Terbit dengan kamera HP: langsung membuka halaman hasil verifikasi.
 4. Cabut sertifikat di Daftar Sertifikat, lalu verifikasi lagi: hasilnya **Dicabut**.
+5. Setelah sertifikat terbit, tekan **Terbitkan lagi untuk angkatan yang sama**: program studi, jenis dokumen, dan tanggal lulus sudah terisi.
 
 ## Deploy ke Vercel
 
@@ -48,7 +50,8 @@ Setiap push ke branch `main` akan ter-deploy otomatis.
 
 ```
 app/          halaman (App Router), satu folder per route
-components/   komponen bersama
+components/   komponen bersama (Shell.tsx berisi menu samping dan navigasi atas versi website)
+contracts/    smart contract CertChain.sol (belum di-deploy)
 lib/          tipe data, data contoh, utilitas
 ```
 
