@@ -20,7 +20,7 @@ export default function TransactionsPage() {
 
   return (
     <div className="screen">
-      <h1 className="h1">Transaksi</h1>
+      <h1 className="h1">Log transaksi</h1>
       <Tabs
         label="Jenis"
         items={[['semua', 'Semua'], ['terbit', 'Penerbitan'], ['cabut', 'Pencabutan'], ['admin', 'Admin'], ['gagal', 'Gagal']]}
@@ -28,7 +28,25 @@ export default function TransactionsPage() {
         onChange={setF}
       />
       {items.length ? (
-        <ul className="list">
+        <>
+        <table className="tbl d-only">
+          <thead>
+            <tr><th>Waktu</th><th>Aktivitas</th><th>Referensi</th><th className="opt">Institusi</th><th>Tx hash</th><th className="opt">Blok</th></tr>
+          </thead>
+          <tbody>
+            {items.slice(0, 100).map((t) => (
+              <tr key={t.hash}>
+                <td>{dayLabel(t.at)}, {fmtT(t.at)}</td>
+                <td><span className={`txt-${(TAGS[t.type] || ['', 'info'])[1]}`} style={{ fontWeight: 600 }}>{t.label}</span></td>
+                <td>{t.ref}</td>
+                <td className="opt">{t.inst && t.inst !== 'Admin' ? t.inst : 'Admin platform'}</td>
+                <td className="mono">{short(t.hash)}</td>
+                <td className="mono opt">{t.block.toLocaleString('id-ID')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="list m-only">
           {items.slice(0, 60).map((t) => (
             <li key={t.hash} style={{ padding: '10px 0' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
@@ -40,6 +58,7 @@ export default function TransactionsPage() {
             </li>
           ))}
         </ul>
+        </>
       ) : (
         <p className="empty">Belum ada transaksi.</p>
       )}

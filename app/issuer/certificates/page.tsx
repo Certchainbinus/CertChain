@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { Icon, Tabs, Tag } from '@/components/ui';
@@ -45,15 +45,60 @@ export default function CertificatesPage() {
 
   return (
     <div className="screen">
-      <h1 className="h1">Sertifikat</h1>
-      <div className="field" style={{ position: 'relative' }}>
+      <h1 className="h1">Daftar sertifikat</h1>
+      <div className="toolbar">
+      <div className="field search" style={{ position: 'relative' }}>
         <label className="sr" htmlFor="q">Cari sertifikat</label>
         <span style={{ position: 'absolute', left: 12, top: 14, color: 'var(--faint)' }}><Icon n="search" s={18} /></span>
         <input id="q" className="input" type="search" placeholder="Nama, NIM, atau ID" style={{ paddingLeft: 38 }} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <Tabs label="Status" items={[['semua', 'Semua'], ['valid', 'Terbit'], ['dicabut', 'Dicabut']]} value={f} onChange={setF} />
+      </div>
       {rows.length ? (
-        <ul className="list">
+        <>
+        <table className="tbl d-only">
+          <thead>
+            <tr><th>ID</th><th>Nama</th><th className="opt">NIM</th><th className="opt">Program studi</th><th>Dokumen</th><th>Terbit</th><th>Status</th><th aria-label="Aksi" /></tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => (
+              <Fragment key={c.id}>
+                <tr>
+                  <td className="mono">{c.id}</td>
+                  <td>{c.name}</td>
+                  <td className="mono opt">{c.nim}</td>
+                  <td className="opt">{c.program}</td>
+                  <td>{c.type}</td>
+                  <td>{fmtD(c.issuedAt)}</td>
+                  <td><Tag s={c.status} /></td>
+                  <td className="tbl-act">
+                    <button type="button" className="link" onClick={() => router.push(`/v/${c.id}/history`)}>Detail</button>
+                    {c.status === 'valid' ? (
+                      <button type="button" className="link accent" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>Cabut</button>
+                    ) : null}
+                  </td>
+                </tr>
+                {open === c.id && c.status === 'valid' ? (
+                  <tr className="tbl-sub">
+                    <td colSpan={8}>
+                      <div className="expand inline">
+                        <label className="label" htmlFor={`r-${c.id}`}>Alasan pencabutan</label>
+                        <select id={`r-${c.id}`} className="select" value={reason} onChange={(e) => setReason(e.target.value)}>
+                          <option>Koreksi data</option>
+                          <option>Dokumen salah</option>
+                          <option>Pelanggaran akademik</option>
+                        </select>
+                        <button type="button" className="btn sec sm" onClick={() => setOpen(null)}>Batal</button>
+                        <button type="button" className="btn sm danger" onClick={() => revoke(c)}>Cabut dengan wallet</button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+        <ul className="list m-only">
           {rows.map((c) => (
             <li key={c.id}>
               <button type="button" className="row" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
@@ -79,6 +124,7 @@ export default function CertificatesPage() {
             </li>
           ))}
         </ul>
+        </>
       ) : (
         <p className="empty">Tidak ada sertifikat yang cocok.</p>
       )}

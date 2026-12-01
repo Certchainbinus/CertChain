@@ -49,7 +49,33 @@ export default function InstitutionsPage() {
         onChange={(k) => setTab(k as typeof tab)}
       />
       {list.length ? (
-        <ul className="list">
+        <>
+        <table className="tbl d-only">
+          <thead>
+            <tr><th>Institusi</th><th>Kode PT</th><th>Wallet</th><th>{tab === 'menunggu' ? 'Diajukan' : 'Disetujui'}</th><th aria-label="Aksi" /></tr>
+          </thead>
+          <tbody>
+            {list.map((i) => (
+              <tr key={i.id}>
+                <td style={{ fontWeight: 600 }}>{i.name}</td>
+                <td className="mono">{i.code}</td>
+                <td className="mono">{short(i.wallet)}</td>
+                <td>{tab === 'menunggu' ? (i.submittedAt ? fmtD(i.submittedAt) : '—') : i.approvedAt ? fmtD(i.approvedAt) : '—'}</td>
+                <td className="tbl-act">
+                  {tab === 'menunggu' ? (
+                    <>
+                      <button type="button" className="btn sec sm" onClick={() => reject(i)}>Tolak</button>
+                      <button type="button" className="btn sm" onClick={() => act(i, 'aktif', 'Setujui issuer', 'setuju')}>Setujui</button>
+                    </>
+                  ) : null}
+                  {tab === 'aktif' ? <button type="button" className="btn sm danger" onClick={() => act(i, 'nonaktif', 'Nonaktifkan issuer', 'nonaktifkan')}>Nonaktifkan</button> : null}
+                  {tab === 'nonaktif' ? <button type="button" className="btn sec sm" onClick={() => act(i, 'aktif', 'Aktifkan kembali issuer', 'setuju')}>Aktifkan</button> : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="list m-only">
           {list.map((i) => (
             <li key={i.id} style={{ padding: '14px 0' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
@@ -74,6 +100,7 @@ export default function InstitutionsPage() {
             </li>
           ))}
         </ul>
+        </>
       ) : (
         <p className="empty">Tidak ada institusi di daftar ini.</p>
       )}

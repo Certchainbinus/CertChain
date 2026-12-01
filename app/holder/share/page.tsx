@@ -41,10 +41,12 @@ export default function SharePage({ searchParams }: { searchParams: { id?: strin
       {certs.length > 1 ? (
         <Tabs label="Dokumen" items={certs.map((x) => [x.id, x.type] as [string, string])} value={c.id} onChange={setId} />
       ) : null}
+      <div className="split">
       <div className="qrbox">
         <div className="frame"><QrImg text={url} size={220} /></div>
         <p className="mono" style={{ margin: '12px 0 0', fontSize: 16, fontWeight: 500 }}>{c.id}</p>
       </div>
+      <div>
       <label className="label mt24" htmlFor="lnk">Tautan verifikasi</label>
       <div style={{ display: 'flex', gap: 8 }}>
         <input id="lnk" className="input mono" style={{ fontSize: 13, background: 'var(--sunk)' }} readOnly value={url} />
@@ -52,6 +54,8 @@ export default function SharePage({ searchParams }: { searchParams: { id?: strin
       </div>
       <button type="button" className="btn mt16" onClick={share}>Bagikan</button>
       <p className="meta" style={{ fontSize: 13, color: 'var(--muted)' }}>Pemeriksa hanya melihat status, nama, program studi, dan penerbit.</p>
+      </div>
+      </div>
     </div>
   );
 }

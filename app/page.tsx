@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { Field, Icon, Tabs } from '@/components/ui';
-import { ADMIN_WALLET, ISSUER_WALLET, homeFor, sleep } from '@/lib/utils';
+import { ADMIN_WALLET, ID_RE, ISSUER_WALLET, homeFor, sleep } from '@/lib/utils';
 
 export default function LoginPage() {
   const a = useApp();
@@ -16,6 +16,16 @@ export default function LoginPage() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [werr, setWerr] = useState('');
+  const [qid, setQid] = useState('');
+  const [qerr, setQerr] = useState('');
+
+  const quick = (e: FormEvent) => {
+    e.preventDefault();
+    const v = qid.trim().toUpperCase();
+    if (!ID_RE.test(v)) return setQerr('Format ID tidak valid. Contoh: CERT-2026-001.');
+    setQerr('');
+    a.verifyId(v, 'ID');
+  };
 
   useEffect(() => {
     // Kalau sudah masuk, langsung ke beranda sesuai peran.
@@ -49,8 +59,26 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="screen">
-      <div className="brand">
+    <div className="screen login">
+      <div className="login-grid">
+      <section className="login-hero d-only" aria-label="Verifikasi tanpa akun">
+        <p className="eyebrow">Untuk HRD dan perusahaan</p>
+        <h2 className="hero-t serif">Verifikasi ijazah dan transkrip tanpa menunggu kampus.</h2>
+        <p className="hero-d">Kampus mencatat hash dokumen di blockchain. Cukup ketik ID sertifikat, pindai QR, atau unggah PDF dari pelamar.</p>
+        <form className="quick" onSubmit={quick} noValidate>
+          <label className="sr" htmlFor="qid">ID sertifikat</label>
+          <input id="qid" className="input mono" placeholder="CERT-2026-001" autoComplete="off" value={qid} aria-invalid={!!qerr} onChange={(e) => setQid(e.target.value)} />
+          <button type="submit" className="btn sm">Verifikasi</button>
+        </form>
+        {qerr ? <p className="err-msg" role="alert">{qerr}</p> : null}
+        <p className="quick-alt">
+          <Link href="/scan" className="link">Pindai QR</Link>
+          <Link href="/verify?tab=pdf" className="link">Unggah PDF</Link>
+          <Link href="/info" className="link">Cara kerja</Link>
+        </p>
+      </section>
+      <div className="login-card">
+      <div className="brand m-only">
         <i aria-hidden="true" />
         <span>CertChain</span>
       </div>
@@ -95,15 +123,19 @@ export default function LoginPage() {
         </div>
       )}
 
-      <div className="divider">atau verifikasi tanpa akun</div>
-      <Link href="/scan" className="btn sec mt16"><Icon n="scan" s={20} />Pindai QR sertifikat</Link>
-      <Link href="/verify" className="link block">Cek dengan ID sertifikat</Link>
+      <div className="m-only">
+        <div className="divider">atau verifikasi tanpa akun</div>
+        <Link href="/scan" className="btn sec mt16"><Icon n="scan" s={20} />Pindai QR sertifikat</Link>
+        <Link href="/verify" className="link block">Cek dengan ID sertifikat</Link>
+      </div>
       <div className="foot-links">
         <Link href="/info" className="link quiet">Cara kerja</Link>
         <Link href="/register" className="link quiet">Daftarkan institusi</Link>
         <button type="button" className="link quiet" disabled={!!busy} onClick={() => connect('admin', 'admin')}>
           {busy === 'admin' ? 'Menghubungkan…' : 'Masuk admin'}
         </button>
+      </div>
+      </div>
       </div>
     </div>
   );

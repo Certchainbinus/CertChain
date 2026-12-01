@@ -38,7 +38,7 @@ function ProfileView() {
   const copy = async () => a.toast((await copyText(s.wallet || '')) ? 'Alamat disalin.' : 'Tidak bisa menyalin di perangkat ini.');
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <h1 className="h1">{title}</h1>
       <p style={{ margin: '16px 0 0', fontSize: 17, fontWeight: 600 }}>{s.name}</p>
       <p className="sub" style={{ marginTop: 0 }}>{sub}</p>

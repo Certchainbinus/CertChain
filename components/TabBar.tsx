@@ -30,8 +30,10 @@ export const TABS: Record<Role, Tab[]> = {
   ]
 };
 
-const isActive = (href: string, path: string) =>
-  href === path || (href === '/holder/certificate' && path.startsWith('/holder/certificate'));
+export const isActive = (href: string, path: string) =>
+  href === path ||
+  (href === '/holder/certificate' && path.startsWith('/holder/certificate')) ||
+  (href === '/issuer/certificates' && path.startsWith('/v/'));
 
 export function isTabbed(path: string, role?: Role) {
   if (!role) return false;

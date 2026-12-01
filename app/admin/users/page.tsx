@@ -26,13 +26,37 @@ export default function UsersPage() {
   return (
     <div className="screen">
       <h1 className="h1">Pengguna</h1>
-      <div className="field">
-        <label className="sr" htmlFor="uq">Cari pengguna</label>
-        <input id="uq" className="input" type="search" placeholder="Nama atau email" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="toolbar">
+        <div className="field search">
+          <label className="sr" htmlFor="uq">Cari pengguna</label>
+          <input id="uq" className="input" type="search" placeholder="Nama atau email" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <Tabs label="Peran" items={[['semua', 'Semua'], ['issuer', 'Issuer'], ['holder', 'Holder'], ['admin', 'Admin']]} value={f} onChange={setF} />
       </div>
-      <Tabs label="Peran" items={[['semua', 'Semua'], ['issuer', 'Issuer'], ['holder', 'Holder'], ['admin', 'Admin']]} value={f} onChange={setF} />
       {users.length ? (
-        <ul className="list">
+        <>
+        <table className="tbl d-only">
+          <thead>
+            <tr><th>Nama</th><th>Email</th><th>Peran</th><th className="opt">Organisasi</th><th>Status</th><th aria-label="Aksi" /></tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.email + u.role}>
+                <td>{u.name}</td>
+                <td>{u.email}</td>
+                <td>{u.role}</td>
+                <td className="opt">{u.org}</td>
+                <td><Tag s={u.status} /></td>
+                <td className="tbl-act">
+                  {u.role !== 'Admin' ? (
+                    <button type="button" className="btn sec sm" onClick={() => toggle(u)}>{u.status === 'aktif' ? 'Tangguhkan' : 'Aktifkan'}</button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="list m-only">
           {users.map((u) => (
             <li key={u.email + u.role}>
               <div className="row" style={{ cursor: 'default' }}>
@@ -50,6 +74,7 @@ export default function UsersPage() {
             </li>
           ))}
         </ul>
+        </>
       ) : (
         <p className="empty">Tidak ada pengguna yang cocok.</p>
       )}

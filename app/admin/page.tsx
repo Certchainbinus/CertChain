@@ -20,15 +20,20 @@ export default function AdminHome() {
       </div>
       <h1 className="h1">Ringkasan</h1>
       {a.db.settings.paused ? <p className="banner">Penerbitan sedang dijeda.</p> : null}
-      <div className="stats two">
+      <div className="stats two four-d">
         <div><span className="stat-n">{ins.filter((i) => i.status === 'aktif').length}</span><span className="stat-l">Institusi aktif</span></div>
         <div><span className="stat-n accent">{pending.length}</span><span className="stat-l">Menunggu persetujuan</span></div>
         <div><span className="stat-n">{today}</span><span className="stat-l">Transaksi hari ini</span></div>
         <div><span className="stat-n">{failed}</span><span className="stat-l">Transaksi gagal</span></div>
       </div>
+      <div className="dash">
+      <section className="dash-side">
+      <div className="section-h"><span>Blockchain</span></div>
       <div className="mt16">
         <DL rows={[['Jaringan', NETWORKS[a.db.settings.network]], ['Kontrak', short(a.db.settings.contract), true], ['Blok terakhir', a.db.block.toLocaleString('id-ID'), true]]} />
       </div>
+      </section>
+      <section className="dash-main">
       <div className="section-h">
         <span>Perlu persetujuan</span>
         <Link href="/admin/institutions" className="link accent">Semua</Link>
@@ -50,6 +55,8 @@ export default function AdminHome() {
       ) : (
         <p className="empty">Tidak ada pengajuan baru.</p>
       )}
+      </section>
+      </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { emptyDraft, load, pushTx, save, seed } from '@/lib/store';
 import { clone, homeFor } from '@/lib/utils';
 import WalletModal, { WalletRequest } from './WalletModal';
 import TabBar, { isTabbed } from './TabBar';
+import { PublicNav, SideNav } from './Shell';
 
 interface AppCtx {
   db: DB;
@@ -166,10 +167,13 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   const role = db.session?.role;
   const showTabs = !!role && isTabbed(path, role);
   const admin = role === 'admin' && path.startsWith('/admin');
+  // Versi website: pengguna yang sudah masuk mendapat navigasi samping, halaman publik mendapat navigasi atas.
+  const inArea = !!role && path !== '/';
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className={`app${showTabs ? ' tabs-on' : ''}${admin ? ' admin' : ''}`}>
+      <div className={`app${showTabs ? ' tabs-on' : ''}${admin ? ' admin' : ''}${inArea ? ' area' : ' pub'}${path === '/' ? ' home' : ''}`}>
+        {inArea ? <SideNav path={path} /> : <PublicNav path={path} />}
         <main>{children}</main>
         {showTabs && role ? <TabBar role={role} path={path} onIssue={() => setDraft(emptyDraft())} /> : null}
       </div>

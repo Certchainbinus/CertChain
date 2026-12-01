@@ -11,7 +11,7 @@ export default function HistoryPage({ params }: { params: { id: string } }) {
 
   if (!c) {
     return (
-      <div className="screen">
+      <div className="screen narrow">
         <Header title="Riwayat" />
         <p className="empty">Sertifikat tidak ditemukan.</p>
       </div>
@@ -31,7 +31,7 @@ export default function HistoryPage({ params }: { params: { id: string } }) {
   const copy = async (t: string) => a.toast((await copyText(t)) ? 'Disalin.' : 'Tidak bisa menyalin di perangkat ini.');
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Riwayat" />
       <div className="topline" style={{ paddingBottom: 14, borderBottom: '1px solid var(--line)' }}>
         <span>

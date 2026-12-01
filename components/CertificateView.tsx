@@ -32,6 +32,7 @@ export default function CertificateView({ id }: { id?: string }) {
           onChange={(k) => router.push(`/holder/certificate/${k}`)}
         />
       ) : null}
+      <div className="split">
       <figure className="docprev" aria-label={`Pratinjau ${c.type} ${c.name}`}>
         <div className="docin">
           <p className="dp-inst">{c.institution}</p>
@@ -44,6 +45,7 @@ export default function CertificateView({ id }: { id?: string }) {
           </div>
         </div>
       </figure>
+      <div>
       <div className="mt16">
         <DL rows={[['Status', <Tag key="s" s={c.status} />], ['Lulus', fmtD(c.graduatedAt)], ['Terbit', fmtD(c.issuedAt)]]} />
       </div>
@@ -58,6 +60,8 @@ export default function CertificateView({ id }: { id?: string }) {
       <button type="button" className="link block" onClick={() => router.push(`/v/${c.id}/history`)}>
         Bukti blockchain
       </button>
+      </div>
+      </div>
     </div>
   );
 }

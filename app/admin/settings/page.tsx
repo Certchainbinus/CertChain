@@ -34,8 +34,8 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="screen">
-      <h1 className="h1">Sistem</h1>
+    <div className="screen narrow">
+      <h1 className="h1">Pengaturan sistem</h1>
       <fieldset style={{ border: 0, margin: '20px 0 0', padding: 0 }}>
         <legend className="label">Jaringan</legend>
         <ul className="list top">

@@ -46,7 +46,7 @@ export default function ResultPage({
   const icon = { valid: 'check', dicabut: 'alert', tidak: 'x' }[s];
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Hasil verifikasi" />
       <section className={`band ${cls}`} aria-live="polite">
         <div className="band-h">
