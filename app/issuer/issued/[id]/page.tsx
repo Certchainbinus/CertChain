@@ -21,6 +21,12 @@ export default function IssuedPage({ params }: { params: { id: string } }) {
     );
   }
 
+  // Program studi, jenis dokumen, dan tanggal lulus dipakai lagi supaya kampus tidak mengisi ulang untuk satu angkatan.
+  const again = () => {
+    a.setDraft({ ...emptyDraft(), program: c.program, type: c.type, grad: c.graduatedAt.slice(0, 10), carried: true });
+    router.push('/issuer/issue');
+  };
+
   const copy = async () => a.toast((await copyText(verifyUrl(c.id))) ? 'Tautan verifikasi disalin.' : 'Tidak bisa menyalin di perangkat ini.');
 
   return (
@@ -33,19 +39,23 @@ export default function IssuedPage({ params }: { params: { id: string } }) {
         <h1 className="h2t" style={{ color: 'var(--ink)', fontSize: 28 }}>Sertifikat terbit</h1>
       </div>
       <p className="sub">{c.name} sudah diberi tahu lewat email.</p>
-      <div className="issued">
-        <div className="frame"><QrImg text={verifyUrl(c.id)} size={132} /></div>
-        <div className="main">
-          <span className="t2">ID sertifikat</span>
-          <span className="mono" style={{ fontSize: 17, fontWeight: 500 }}>{c.id}</span>
-          <div className="mt16"><button type="button" className="btn sec sm" onClick={copy}>Salin tautan</button></div>
+      <div className="split">
+        <div className="issued">
+          <div className="frame"><QrImg text={verifyUrl(c.id)} size={132} /></div>
+          <div className="main">
+            <span className="t2">ID sertifikat</span>
+            <span className="mono" style={{ fontSize: 17, fontWeight: 500 }}>{c.id}</span>
+            <div className="mt16"><button type="button" className="btn sec sm" onClick={copy}>Salin tautan</button></div>
+          </div>
+        </div>
+        <div>
+          <div className="mt24">
+            <DL rows={[['Penerima', c.name], ['Dokumen', `${c.type}, ${c.program}`], ['Tx hash', short(c.txHash), true], ['Blok', c.block.toLocaleString('id-ID'), true], ['Waktu', fmtDT(c.issuedAt)]]} />
+          </div>
+          <button type="button" className="btn mt24" onClick={again}>Terbitkan lagi untuk angkatan yang sama</button>
+          <Link href="/issuer/certificates" className="link block">Ke daftar sertifikat</Link>
         </div>
       </div>
-      <div className="mt24">
-        <DL rows={[['Penerima', c.name], ['Tx hash', short(c.txHash), true], ['Blok', c.block.toLocaleString('id-ID'), true], ['Waktu', fmtDT(c.issuedAt)]]} />
-      </div>
-      <button type="button" className="btn mt24" onClick={() => { a.setDraft(emptyDraft()); router.push('/issuer/issue'); }}>Terbitkan lagi</button>
-      <Link href="/issuer/certificates" className="link block">Ke daftar sertifikat</Link>
     </div>
   );
 }

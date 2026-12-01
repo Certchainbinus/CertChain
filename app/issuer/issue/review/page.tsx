@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useApp } from '@/components/AppProvider';
-import { DL, Header, Steps } from '@/components/ui';
+import { DL, Header, PdfPreview, Steps } from '@/components/ui';
 import { NETWORKS, fmtD, short } from '@/lib/utils';
 
 export default function IssueReviewPage() {
@@ -38,6 +38,8 @@ export default function IssueReviewPage() {
     <div className="screen">
       <Header title="Tinjau" />
       <Steps at={1} />
+      <div className="split">
+      <div>
       <div className="mt20">
         <DL
           rows={[
@@ -60,6 +62,11 @@ export default function IssueReviewPage() {
       <div className="actions">
         <button type="button" className="btn sec" onClick={a.goBack}>Ubah</button>
         <button type="button" className="btn" disabled={!ok} onClick={sign}>Tanda tangani dan terbitkan</button>
+      </div>
+      </div>
+      <div className="mt20">
+        <PdfPreview url={d.fileUrl} title={`Pratinjau ${d.fileName}`} />
+      </div>
       </div>
     </div>
   );

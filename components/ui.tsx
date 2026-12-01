@@ -1,6 +1,7 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from 'react';
+import { ChangeEvent, DragEvent, ReactNode, useEffect, useState } from 'react';
+import { sha256 } from '@/lib/utils';
 import QRCode from 'qrcode';
 import { useApp } from './AppProvider';
 
@@ -166,3 +167,86 @@ export function QrImg({ text, size }: { text: string; size: number }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="qr" src={src} width={size} height={size} alt={`Kode QR ${text}`} />;
 }
+
+export interface PickedFile {
+  file: File;
+  name: string;
+  size: number;
+  hash: string;
+  url: string;
+}
+
+const MAX_PDF = 10 * 1024 * 1024;
+
+// Area unggah PDF: bisa diklik atau file diseret ke dalamnya. Hash SHA-256 dihitung di browser.
+export function DropZone({
+  onFile,
+  onError,
+  title = 'Pilih file PDF',
+  hint = 'Maksimal 10 MB',
+  big = false,
+  hash = true
+}: {
+  onFile: (f: PickedFile) => void;
+  onError?: (msg: string) => void;
+  title?: string;
+  hint?: string;
+  big?: boolean;
+  hash?: boolean;
+}) {
+  const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const take = async (f?: File | null) => {
+    if (!f) return;
+    if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return onError?.('File harus PDF.');
+    if (f.size > MAX_PDF) return onError?.('Ukuran maksimal 10 MB.');
+    setBusy(true);
+    const h = hash ? await sha256(f) : '';
+    setBusy(false);
+    onFile({ file: f, name: f.name, size: f.size, hash: h, url: URL.createObjectURL(f) });
+  };
+
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    take(f);
+  };
+
+  const drop = (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setOver(false);
+    take(e.dataTransfer.files?.[0]);
+  };
+
+  return (
+    <label
+      className={`drop${big ? ' big' : ''}${over ? ' over' : ''}`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!over) setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={drop}
+    >
+      <input type="file" accept="application/pdf,.pdf" className="sr" onChange={pick} />
+      <Icon n="upload" s={big ? 30 : 22} />
+      <span>{busy ? 'Menghitung hash…' : over ? 'Lepaskan file di sini' : title}</span>
+      <small>
+        <span className="d-only-i">Klik untuk memilih atau seret file ke sini. </span>
+        {hint}
+      </small>
+    </label>
+  );
+}
+
+export const fmtSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+// Pratinjau PDF hanya di layar lebar. Browser HP sering tidak bisa menampilkan PDF di dalam halaman.
+export function PdfPreview({ url, title }: { url?: string; title: string }) {
+  if (!url) return null;
+  return <iframe className="pdfprev d-only" src={`${url}#toolbar=0&navpanes=0`} title={title} />;
+}
+
+// Ambil NIM 10 digit dari nama file, misalnya "2201234567_ijazah.pdf".
+export const nimFromName = (name: string) => (name.match(/(?:^|\D)(\d{10})(?:\D|$)/) || [])[1] || '';

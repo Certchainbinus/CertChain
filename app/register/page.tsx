@@ -2,7 +2,7 @@
 
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { useApp } from '@/components/AppProvider';
-import { Field, Header, Icon } from '@/components/ui';
+import { DropZone, Field, Header, Icon } from '@/components/ui';
 import { EMAIL_RE, WALLET_RE } from '@/lib/utils';
 
 type Form = { name: string; code: string; email: string; wallet: string; sk: string };
@@ -40,7 +40,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Daftarkan institusi" />
       <form onSubmit={submit} noValidate>
         <Field id="r-name" label="Nama institusi" err={er.name}>
@@ -57,19 +57,17 @@ export default function RegisterPage() {
         </Field>
         <div className="field">
           <span className="label">SK pendirian (PDF)</span>
-          <label className="drop">
-            <input
-              type="file"
-              accept="application/pdf,.pdf"
-              className="sr"
-              onChange={(e) => {
-                const x = e.target.files?.[0];
-                if (x) setF({ ...f, sk: x.name });
-              }}
-            />
-            <Icon n="upload" />
-            <span>{f.sk || 'Pilih file PDF'}</span>
-          </label>
+          {f.sk ? (
+            <div className="filebox">
+              <Icon n="file" s={18} />
+              <span>{f.sk}</span>
+              <button type="button" className="icon-btn" aria-label="Hapus berkas" onClick={() => setF({ ...f, sk: '' })}>
+                <Icon n="x" s={16} />
+              </button>
+            </div>
+          ) : (
+            <DropZone hash={false} onFile={(x) => { URL.revokeObjectURL(x.url); setF({ ...f, sk: x.name }); }} onError={(m) => setEr({ ...er, sk: m })} />
+          )}
           {er.sk ? <p className="err-msg">{er.sk}</p> : null}
         </div>
         <button type="submit" className="btn mt24">Kirim pengajuan</button>

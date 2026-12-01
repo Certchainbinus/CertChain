@@ -1,10 +1,10 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
-import { Field, Header, Icon, Tabs } from '@/components/ui';
-import { ID_RE, sha256, sleep } from '@/lib/utils';
+import { DropZone, Field, Header, Icon, PickedFile, Tabs, fmtSize } from '@/components/ui';
+import { ID_RE, sleep } from '@/lib/utils';
 
 export default function VerifyPage({ searchParams }: { searchParams: { tab?: string; q?: string } }) {
   const a = useApp();
@@ -13,7 +13,7 @@ export default function VerifyPage({ searchParams }: { searchParams: { tab?: str
   const [id, setId] = useState(searchParams?.q || '');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<PickedFile | null>(null);
 
   const submitId = async (e: FormEvent) => {
     e.preventDefault();
@@ -25,25 +25,16 @@ export default function VerifyPage({ searchParams }: { searchParams: { tab?: str
     a.verifyId(v, 'ID');
   };
 
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    setErr('');
-    if (!f) return;
-    if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return setErr('Pilih file PDF.');
-    setFile(f);
-  };
-
   const submitPdf = async () => {
     if (!file) return setErr('Pilih file PDF dulu.');
     setBusy(true);
-    const h = await sha256(file);
     await sleep(400);
-    a.verifyHash(h, 'PDF');
+    URL.revokeObjectURL(file.url);
+    a.verifyHash(file.hash, 'PDF');
   };
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Verifikasi sertifikat" />
       <Tabs
         label="Metode"
@@ -79,12 +70,25 @@ export default function VerifyPage({ searchParams }: { searchParams: { tab?: str
       ) : (
         <div>
           <div className="field">
-            <label className="drop">
-              <input type="file" accept="application/pdf,.pdf" className="sr" onChange={pick} />
-              <Icon n="upload" />
-              <span>{file ? file.name : 'Pilih file PDF'}</span>
-              <small>File hanya dipakai untuk menghitung hash dan tidak disimpan.</small>
-            </label>
+            {file ? (
+              <div className="filebox">
+                <Icon n="file" s={18} />
+                <span>
+                  {file.name}
+                  <small className="t2">{fmtSize(file.size)}</small>
+                </span>
+                <button type="button" className="icon-btn" aria-label="Hapus berkas" onClick={() => setFile(null)}>
+                  <Icon n="x" s={16} />
+                </button>
+              </div>
+            ) : (
+              <DropZone
+                title="Pilih PDF dari pelamar"
+                hint="File hanya dipakai untuk menghitung hash dan tidak disimpan."
+                onFile={(f) => { setErr(''); setFile(f); }}
+                onError={setErr}
+              />
+            )}
           </div>
           {err ? <p className="err-msg" role="alert">{err}</p> : null}
           {busy ? (

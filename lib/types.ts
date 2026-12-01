@@ -97,4 +97,6 @@ export interface Draft {
   fileName: string;
   fileSize: number;
   hash: string;
+  fileUrl?: string; // object URL untuk pratinjau PDF, hanya di memori
+  carried?: boolean; // data angkatan diambil dari penerbitan sebelumnya
 }
