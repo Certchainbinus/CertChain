@@ -42,6 +42,15 @@ export default function ResultPage({
         : `Tidak ada sertifikat dengan ID ${id}. Periksa kembali ID atau minta QR dari lulusan.`
     ]
   };
+  // Penjelasan dengan bahasa sehari-hari dan apa yang sebaiknya dilakukan pemeriksa.
+  const meaning = {
+    valid: `Ijazah ini diterbitkan oleh ${cert?.institution ?? 'kampus'} dan datanya sama dengan yang tercatat di blockchain. Ijazah dapat diterima.`,
+    dicabut: 'Ijazah ini pernah diterbitkan, tetapi sudah ditarik kembali oleh kampus. Jangan gunakan sebagai bukti kelulusan dan minta ijazah terbaru kepada pemiliknya.',
+    tidak:
+      via === 'PDF'
+        ? 'File ini tidak sama dengan file yang dicatat kampus. Hal ini terjadi jika file diubah, dipalsukan, atau berupa hasil scan ulang dari ijazah kertas. Minta file PDF asli dari lulusan, atau periksa dengan ID atau kode QR.'
+        : 'ID ini tidak pernah dicatat oleh kampus mana pun di CertChain. Bisa jadi salah ketik atau dokumennya palsu.'
+  }[s];
   const cls = { valid: 'ok', dicabut: 'warn', tidak: 'bad' }[s];
   const icon = { valid: 'check', dicabut: 'alert', tidak: 'x' }[s];
 
@@ -55,6 +64,7 @@ export default function ResultPage({
         </div>
         <p className="band-d">{text[s][1]}</p>
       </section>
+      <p className="meaning"><b>Artinya: </b>{meaning}</p>
 
       {cert ? (
         <div style={{ marginTop: 8 }}>

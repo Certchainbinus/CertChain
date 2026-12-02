@@ -84,7 +84,7 @@ export default function VerifyPage({ searchParams }: { searchParams: { tab?: str
             ) : (
               <DropZone
                 title="Pilih PDF dari pelamar"
-                hint="File hanya dipakai untuk menghitung hash dan tidak disimpan."
+                hint="Gunakan file PDF asli dari kampus. Hasil scan ulang ijazah kertas tidak akan cocok. File hanya dipakai untuk menghitung hash dan tidak disimpan."
                 onFile={(f) => { setErr(''); setFile(f); }}
                 onError={setErr}
               />

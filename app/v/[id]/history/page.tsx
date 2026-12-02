@@ -51,6 +51,12 @@ export default function HistoryPage({ params }: { params: { id: string } }) {
           </li>
         ))}
       </ol>
+      <p className="meaning">
+        <b>Artinya: </b>
+        {c.status === 'dicabut'
+          ? `ijazah ini dicatat oleh ${c.institution} pada ${fmtDT(c.issuedAt)}, lalu dicabut. Kedua kejadian tercatat dan tidak bisa dihapus.`
+          : `ijazah ini dicatat oleh ${c.institution} pada ${fmtDT(c.issuedAt)} dan sejak itu tidak pernah diubah.`}
+      </p>
       <details className="txd" open>
         <summary>Detail transaksi<Icon n="down" s={16} /></summary>
         <DL
@@ -64,6 +70,16 @@ export default function HistoryPage({ params }: { params: { id: string } }) {
             ['Penerbit', short(c.issuer), true]
           ]}
         />
+      </details>
+      <details className="gloss" open>
+        <summary>Apa arti istilah di atas?<Icon n="down" s={16} /></summary>
+        <dl>
+          <dt>Tx hash</dt><dd>Kode unik transaksi saat ijazah dicatat. Kode ini bisa dicari di penjelajah blockchain seperti Sepolia Etherscan.</dd>
+          <dt>Blok</dt><dd>Nomor kelompok data di blockchain tempat transaksi ini disimpan. Data yang sudah masuk blok tidak bisa diubah.</dd>
+          <dt>Hash dokumen</dt><dd>Sidik jari file PDF ijazah. Jika isi file berubah sedikit saja, hash-nya ikut berubah.</dd>
+          <dt>Kontrak</dt><dd>Alamat smart contract CertChain yang menyimpan data sertifikat.</dd>
+          <dt>Penerbit</dt><dd>Alamat wallet kampus yang menandatangani penerbitan ijazah ini.</dd>
+        </dl>
       </details>
       <div className="actions even">
         <button type="button" className="btn sec" onClick={() => copy(c.txHash)}>Salin tx hash</button>
