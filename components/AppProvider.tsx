@@ -25,6 +25,7 @@ interface AppCtx {
   verifyHash: (hash: string, via: string) => void;
   logCheck: (c: Certificate | undefined, q: string, via: string) => void;
   issue: () => void;
+  issuedFile: { id: string; url: string; name: string } | null;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -39,6 +40,8 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<WalletRequest | null>(null);
   const [toastMsg, setToast] = useState('');
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  // PDF yang baru saja dicatat, supaya bisa diunduh dari halaman Sertifikat terbit.
+  const [issuedFile, setIssuedFile] = useState<{ id: string; url: string; name: string } | null>(null);
 
   useEffect(() => {
     setDb(load());
@@ -155,13 +158,14 @@ export default function AppProvider({ children }: { children: ReactNode }) {
       }
       return x;
     });
+    if (d.fileUrl) setIssuedFile({ id, url: d.fileUrl, name: `${id}_${d.type}.pdf` });
     setDraft(emptyDraft());
     router.replace(`/issuer/issued/${id}`);
   };
 
   const ctx: AppCtx = {
     db, dbRef, update, toast: setToast, openWallet: setWallet, draft, setDraft, goBack,
-    login, logout, resetDemo, verifyId, verifyHash, logCheck, issue
+    login, logout, resetDemo, verifyId, verifyHash, logCheck, issue, issuedFile
   };
 
   const role = db.session?.role;

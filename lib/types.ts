@@ -99,4 +99,5 @@ export interface Draft {
   hash: string;
   fileUrl?: string; // object URL untuk pratinjau PDF, hanya di memori
   carried?: boolean; // data angkatan diambil dari penerbitan sebelumnya
+  converted?: boolean; // berkas asalnya foto/scan yang diubah menjadi PDF
 }

@@ -20,14 +20,14 @@ export default function IssueFormPage() {
   const take = (f: PickedFile) => {
     const nim = nimFromName(f.name);
     if (d.fileUrl) URL.revokeObjectURL(d.fileUrl);
-    a.setDraft((x) => ({ ...x, fileName: f.name, fileSize: f.size, hash: f.hash, fileUrl: f.url, nim: x.nim || nim }));
+    a.setDraft((x) => ({ ...x, fileName: f.name, fileSize: f.size, hash: f.hash, fileUrl: f.url, converted: f.converted, nim: x.nim || nim }));
     setNimNote(!d.nim && !!nim);
     setEr({ ...er, file: '' });
   };
 
   const clearFile = () => {
     if (d.fileUrl) URL.revokeObjectURL(d.fileUrl);
-    a.setDraft({ ...d, fileName: '', fileSize: 0, hash: '', fileUrl: undefined });
+    a.setDraft({ ...d, fileName: '', fileSize: 0, hash: '', fileUrl: undefined, converted: false });
     setNimNote(false);
   };
 
@@ -38,7 +38,7 @@ export default function IssueFormPage() {
     if (!/^\d{10}$/.test(d.nim)) x.nim = 'NIM harus 10 digit angka.';
     if (!EMAIL_RE.test(d.email)) x.email = 'Format email tidak valid.';
     if (!d.grad) x.grad = 'Pilih tanggal lulus.';
-    if (!d.hash) x.file = 'Unggah PDF ijazah atau transkrip.';
+    if (!d.hash) x.file = 'Unggah PDF atau foto ijazah/transkrip.';
     setEr(x);
     if (Object.keys(x).length) return;
     router.push('/issuer/issue/review');
@@ -51,7 +51,7 @@ export default function IssueFormPage() {
       <Steps at={0} />
       <form onSubmit={next} noValidate className="issue-grid">
         <section className="issue-file" aria-label="Berkas PDF">
-          <span className="label">Berkas PDF</span>
+          <span className="label">Berkas ijazah atau transkrip</span>
           {d.fileName ? (
             <>
               <div className="filebox">
@@ -64,10 +64,23 @@ export default function IssueFormPage() {
                   <Icon n="x" s={16} />
                 </button>
               </div>
+              {d.converted ? (
+                <p className="note">
+                  Foto sudah diubah menjadi PDF. File PDF inilah yang dicatat di blockchain, jadi file ini yang nanti diberikan ke lulusan.{' '}
+                  <a href={d.fileUrl} download={d.fileName} className="txt-link">Unduh PDF</a>
+                </p>
+              ) : null}
               <PdfPreview url={d.fileUrl} title={`Pratinjau ${d.fileName}`} />
             </>
           ) : (
-            <DropZone big title="Unggah PDF ijazah atau transkrip" onFile={take} onError={(m) => setEr({ ...er, file: m })} />
+            <DropZone
+              big
+              images
+              title="Unggah PDF atau foto ijazah"
+              hint="PDF, JPG, atau PNG, maksimal 10 MB. Foto atau hasil scan otomatis diubah menjadi PDF."
+              onFile={take}
+              onError={(m) => setEr({ ...er, file: m })}
+            />
           )}
           {er.file ? <p className="err-msg">{er.file}</p> : null}
         </section>
