@@ -378,3 +378,15 @@ a.tb.primary{color:var(--accent)}
 @media (min-width:960px) and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) .drop.over{background:var(--sunk)}
 }
+
+/* penjelasan hasil verifikasi dan istilah blockchain */
+.meaning{margin:12px 0 0;padding:12px 14px;border-radius:6px;background:var(--sunk);font-size:14px;line-height:1.5}
+.meaning b{font-weight:600}
+.gloss{margin-top:16px;border-top:1px solid var(--line)}
+.gloss summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+.gloss summary::-webkit-details-marker{display:none}
+.gloss[open] summary svg{transform:rotate(180deg)}
+.gloss dl{margin:0 0 8px;font-size:13px}
+.gloss dt{margin-top:10px;font-weight:600}
+.gloss dd{margin:2px 0 0;color:var(--muted);line-height:1.5}
+.txt-link{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}

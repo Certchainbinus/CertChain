@@ -19,7 +19,7 @@ export default function IssuerHome() {
 
   // Dari dasbor versi website: seret PDF, lalu lanjut ke form dengan berkas sudah terpasang.
   const start = (f: PickedFile) => {
-    a.setDraft({ ...emptyDraft(), fileName: f.name, fileSize: f.size, hash: f.hash, fileUrl: f.url, nim: nimFromName(f.name) });
+    a.setDraft({ ...emptyDraft(), fileName: f.name, fileSize: f.size, hash: f.hash, fileUrl: f.url, converted: f.converted, nim: nimFromName(f.name) });
     router.push('/issuer/issue');
   };
 
@@ -87,7 +87,7 @@ export default function IssuerHome() {
         <aside className="dash-side d-only">
           <div className="section-h"><span>Unggah cepat</span></div>
           <div className="mt16">
-            <DropZone big title="Unggah PDF ijazah" hint="Data penerima diisi di langkah berikutnya." onFile={start} onError={setErr} />
+            <DropZone big images title="Unggah PDF atau foto ijazah" hint="Foto otomatis diubah menjadi PDF. Data penerima diisi di langkah berikutnya." onFile={start} onError={setErr} />
           </div>
           {err ? <p className="err-msg">{err}</p> : null}
           <p className="meta">Beri nama file dengan NIM, misalnya 2201234567_ijazah.pdf, supaya NIM terisi otomatis.</p>

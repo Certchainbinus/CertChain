@@ -52,6 +52,12 @@ export default function IssuedPage({ params }: { params: { id: string } }) {
           <div className="mt24">
             <DL rows={[['Penerima', c.name], ['Dokumen', `${c.type}, ${c.program}`], ['Tx hash', short(c.txHash), true], ['Blok', c.block.toLocaleString('id-ID'), true], ['Waktu', fmtDT(c.issuedAt)]]} />
           </div>
+          {a.issuedFile?.id === c.id ? (
+            <div className="note">
+              Berikan file PDF yang tercatat ini ke lulusan. Verifikasi lewat PDF hanya cocok dengan file yang sama persis, bukan hasil scan ulang.
+              <a href={a.issuedFile.url} download={a.issuedFile.name} className="btn sec sm mt16">Unduh PDF yang tercatat</a>
+            </div>
+          ) : null}
           <button type="button" className="btn mt24" onClick={again}>Terbitkan lagi untuk angkatan yang sama</button>
           <Link href="/issuer/certificates" className="link block">Ke daftar sertifikat</Link>
         </div>

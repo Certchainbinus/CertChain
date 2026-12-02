@@ -2,6 +2,7 @@
 
 import { ChangeEvent, DragEvent, ReactNode, useEffect, useState } from 'react';
 import { sha256 } from '@/lib/utils';
+import { imageToPdf } from '@/lib/pdf';
 import QRCode from 'qrcode';
 import { useApp } from './AppProvider';
 
@@ -174,6 +175,7 @@ export interface PickedFile {
   size: number;
   hash: string;
   url: string;
+  converted: boolean; // true jika asalnya foto dan sudah diubah menjadi PDF
 }
 
 const MAX_PDF = 10 * 1024 * 1024;
@@ -185,7 +187,8 @@ export function DropZone({
   title = 'Pilih file PDF',
   hint = 'Maksimal 10 MB',
   big = false,
-  hash = true
+  hash = true,
+  images = false
 }: {
   onFile: (f: PickedFile) => void;
   onError?: (msg: string) => void;
@@ -193,18 +196,37 @@ export function DropZone({
   hint?: string;
   big?: boolean;
   hash?: boolean;
+  images?: boolean; // terima juga foto/scan JPG atau PNG, lalu ubah menjadi PDF
 }) {
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const [step, setStep] = useState('');
+
   const take = async (f?: File | null) => {
     if (!f) return;
-    if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return onError?.('File harus PDF.');
+    const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+    const isImg = /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name);
+    if (!isPdf && !(images && isImg)) return onError?.(images ? 'File harus PDF, JPG, atau PNG.' : 'File harus PDF.');
     if (f.size > MAX_PDF) return onError?.('Ukuran maksimal 10 MB.');
     setBusy(true);
-    const h = hash ? await sha256(f) : '';
+    let out = f;
+    if (!isPdf) {
+      setStep('Mengubah foto menjadi PDF…');
+      try {
+        const blob = await imageToPdf(f);
+        out = new File([blob], f.name.replace(/\.(jpe?g|png)$/i, '') + '.pdf', { type: 'application/pdf' });
+      } catch {
+        setBusy(false);
+        setStep('');
+        return onError?.('Foto tidak bisa diubah menjadi PDF. Coba file lain.');
+      }
+    }
+    setStep('Menghitung hash…');
+    const h = hash ? await sha256(out) : '';
     setBusy(false);
-    onFile({ file: f, name: f.name, size: f.size, hash: h, url: URL.createObjectURL(f) });
+    setStep('');
+    onFile({ file: out, name: out.name, size: out.size, hash: h, url: URL.createObjectURL(out), converted: !isPdf });
   };
 
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
@@ -229,9 +251,9 @@ export function DropZone({
       onDragLeave={() => setOver(false)}
       onDrop={drop}
     >
-      <input type="file" accept="application/pdf,.pdf" className="sr" onChange={pick} />
+      <input type="file" accept={images ? 'application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png' : 'application/pdf,.pdf'} className="sr" onChange={pick} />
       <Icon n="upload" s={big ? 30 : 22} />
-      <span>{busy ? 'Menghitung hash…' : over ? 'Lepaskan file di sini' : title}</span>
+      <span>{busy ? step || 'Memproses…' : over ? 'Lepaskan file di sini' : title}</span>
       <small>
         <span className="d-only-i">Klik untuk memilih atau seret file ke sini. </span>
         {hint}
