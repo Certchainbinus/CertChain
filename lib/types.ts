@@ -58,6 +58,8 @@ export interface User {
   role: 'Issuer' | 'Holder' | 'Admin';
   org: string;
   status: 'aktif' | 'ditangguhkan';
+  /** SHA-256 kata sandi (hanya untuk demo; di fase 2 autentikasi pindah ke backend). */
+  pwHash?: string;
 }
 
 export interface Settings {

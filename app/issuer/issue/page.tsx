@@ -15,6 +15,8 @@ export default function IssueFormPage() {
   const d = a.draft;
   const [er, setEr] = useState<Errors>({});
   const [nimNote, setNimNote] = useState(false);
+  // Tanggal hari ini (waktu lokal) dalam format YYYY-MM-DD, batas atas tanggal lulus.
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const set = (k: keyof Draft) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => a.setDraft({ ...d, [k]: e.target.value });
 
   const take = (f: PickedFile) => {
@@ -38,6 +40,7 @@ export default function IssueFormPage() {
     if (!/^\d{10}$/.test(d.nim)) x.nim = 'NIM harus 10 digit angka.';
     if (!EMAIL_RE.test(d.email)) x.email = 'Format email tidak valid.';
     if (!d.grad) x.grad = 'Pilih tanggal lulus.';
+    else if (d.grad > today) x.grad = 'Tanggal lulus tidak boleh setelah hari ini.';
     if (!d.hash) x.file = 'Unggah PDF atau foto ijazah/transkrip.';
     setEr(x);
     if (Object.keys(x).length) return;
@@ -95,7 +98,7 @@ export default function IssueFormPage() {
               <input id="f-nim" className="input mono" inputMode="numeric" maxLength={10} value={d.nim} aria-invalid={!!er.nim} onChange={set('nim')} />
             </Field>
             <Field id="f-grad" label="Tanggal lulus" err={er.grad}>
-              <input id="f-grad" className="input" type="date" value={d.grad} aria-invalid={!!er.grad} onChange={set('grad')} />
+              <input id="f-grad" className="input" type="date" max={today} value={d.grad} aria-invalid={!!er.grad} onChange={set('grad')} />
             </Field>
           </div>
           {nimNote ? <p className="meta">NIM diisi dari nama file. Periksa kembali sebelum lanjut.</p> : null}

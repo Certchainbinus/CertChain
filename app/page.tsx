@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { Field, Icon, Tabs } from '@/components/ui';
-import { ADMIN_WALLET, ID_RE, ISSUER_WALLET, homeFor, sleep } from '@/lib/utils';
+import { ADMIN_WALLET, ID_RE, ISSUER_WALLET, homeFor, sha256Text, sleep } from '@/lib/utils';
+
+const MAX_TRY = 5;
+const LOCK_MS = 30_000;
 
 export default function LoginPage() {
   const a = useApp();
@@ -18,6 +21,8 @@ export default function LoginPage() {
   const [werr, setWerr] = useState('');
   const [qid, setQid] = useState('');
   const [qerr, setQerr] = useState('');
+  const [fails, setFails] = useState(0);
+  const [lockUntil, setLockUntil] = useState(0);
 
   const quick = (e: FormEvent) => {
     e.preventDefault();
@@ -37,12 +42,27 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const submit = (e: FormEvent) => {
+  // Fase 2: ganti dengan autentikasi di backend (kata sandi di-hash dengan bcrypt).
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
+    const wait = Math.ceil((lockUntil - Date.now()) / 1000);
+    if (wait > 0) return setErr(`Terlalu banyak percobaan. Coba lagi dalam ${wait} detik.`);
+    if (!email.trim() || !pw) return setErr('Isi email dan kata sandi.');
     const u = a.db.users.find((x) => x.role === 'Holder' && x.email.toLowerCase() === email.trim().toLowerCase());
-    if (!u || pw.length < 4) return setErr('Email atau kata sandi salah.');
+    const ok = !!u && !!u.pwHash && (await sha256Text(pw)) === u.pwHash;
+    if (!u || !ok) {
+      const n = fails + 1;
+      if (n >= MAX_TRY) {
+        setFails(0);
+        setLockUntil(Date.now() + LOCK_MS);
+        return setErr(`Terlalu banyak percobaan. Coba lagi dalam ${LOCK_MS / 1000} detik.`);
+      }
+      setFails(n);
+      return setErr('Email atau kata sandi salah.');
+    }
     if (u.status !== 'aktif') return setErr('Akun ini ditangguhkan. Hubungi bagian akademik kampus.');
+    setFails(0);
     a.login({ role: 'holder', email: u.email, name: u.name });
   };
 

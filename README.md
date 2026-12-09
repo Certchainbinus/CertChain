@@ -23,7 +23,7 @@ Buka http://localhost:3000.
 
 | Peran | Cara masuk |
 | --- | --- |
-| Lulusan | Tab **Lulusan**, email dan sandi sudah terisi, tekan **Masuk** |
+| Lulusan | Tab **Lulusan**, email dan sandi (`demo1234`) sudah terisi, tekan **Masuk**. Sandi yang salah ditolak, dan setelah 5 kali salah login dikunci 30 detik |
 | Kampus (issuer) | Tab **Kampus**, pilih wallet mana saja |
 | Admin | Tautan **Masuk admin** di bawah layar Masuk |
 | HRD (verifier) | Tanpa akun: **Pindai QR sertifikat** atau **Cek dengan ID sertifikat** |

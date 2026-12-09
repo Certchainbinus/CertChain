@@ -29,6 +29,7 @@ interface AppCtx {
 }
 
 const Ctx = createContext<AppCtx | null>(null);
+const DRAFT_KEY = 'certchain-draft';
 export const useApp = () => useContext(Ctx) as AppCtx;
 
 export default function AppProvider({ children }: { children: ReactNode }) {
@@ -39,12 +40,31 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   dbRef.current = db;
   const [wallet, setWallet] = useState<WalletRequest | null>(null);
   const [toastMsg, setToast] = useState('');
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [draft, setDraftState] = useState<Draft>(emptyDraft);
+  // Isian form penerbitan disimpan di sessionStorage supaya tidak hilang saat halaman di-refresh.
+  // Berkas tidak ikut disimpan, jadi setelah refresh berkas perlu diunggah ulang.
+  const setDraft = (d: Draft | ((prev: Draft) => Draft)) =>
+    setDraftState((prev) => {
+      const next = typeof d === 'function' ? d(prev) : d;
+      try {
+        const { name, nim, email, program, type, grad } = next;
+        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, nim, email, program, type, grad }));
+      } catch {
+        /* abaikan */
+      }
+      return next;
+    });
   // PDF yang baru saja dicatat, supaya bisa diunduh dari halaman Sertifikat terbit.
   const [issuedFile, setIssuedFile] = useState<{ id: string; url: string; name: string } | null>(null);
 
   useEffect(() => {
     setDb(load());
+    try {
+      const s = window.sessionStorage.getItem(DRAFT_KEY);
+      if (s) setDraftState({ ...emptyDraft(), ...JSON.parse(s) });
+    } catch {
+      /* abaikan */
+    }
   }, []);
 
   useEffect(() => {

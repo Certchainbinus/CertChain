@@ -35,6 +35,11 @@ export function clone<T>(o: T): T {
 export const homeFor = (s: Session | null) =>
   !s ? '/' : s.role === 'issuer' ? '/issuer' : s.role === 'holder' ? '/holder' : '/admin';
 
+export async function sha256Text(text: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export async function sha256(file: File) {
   const buf = await file.arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', buf);
