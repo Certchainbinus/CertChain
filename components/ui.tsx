@@ -209,6 +209,11 @@ export function DropZone({
     const isImg = /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name);
     if (!isPdf && !(images && isImg)) return onError?.(images ? 'File harus PDF, JPG, atau PNG.' : 'File harus PDF.');
     if (f.size > MAX_PDF) return onError?.('Ukuran maksimal 10 MB.');
+    // Ekstensi .pdf saja tidak cukup: file PDF asli selalu diawali tanda "%PDF-".
+    if (isPdf) {
+      const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
+      if (String.fromCharCode(...head) !== '%PDF-') return onError?.('File ini bukan PDF yang valid. Pilih file PDF asli.');
+    }
     setBusy(true);
     let out = f;
     if (!isPdf) {
