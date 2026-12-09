@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useApp } from '@/components/AppProvider';
 import { DL, Header, PdfPreview, Steps } from '@/components/ui';
 import { NETWORKS, fmtD, short } from '@/lib/utils';
@@ -14,7 +15,8 @@ export default function IssueReviewPage() {
     return (
       <div className="screen">
         <Header title="Tinjau" />
-        <p className="empty">Data belum lengkap. Kembali dan isi form penerbitan.</p>
+        <p className="empty">Berkas belum ada. Data yang sudah diisi masih tersimpan, tinggal unggah ulang berkasnya.</p>
+        <Link href="/issuer/issue" className="btn mt20">Kembali ke form</Link>
       </div>
     );
   }

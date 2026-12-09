@@ -5,6 +5,9 @@ import { CONTRACT, ISSUER_WALLET, PROGRAMS, UNR, byAtDesc, hex } from './utils';
 // Fase 2: ganti fungsi di file ini dengan pemanggilan smart contract (lib/contract.ts).
 
 const KEY = 'certchain-demo-v2';
+/** SHA-256 dari "demo1234", kata sandi akun lulusan contoh. */
+export const DEMO_PW_HASH = '0ead2060b65992dca4769af601a1b3a35ef38cfad2c2c465bb160ea764157c5d';
+const DEMO_HOLDERS = ['rina.maharani@email.example', 'nadia.putri@email.example', 'ayu.lestari@email.example', 'fajar.hidayat@email.example'];
 
 export const emptyDraft = (): Draft => ({
   name: '',
@@ -78,10 +81,10 @@ export function seed(): DB {
     users: [
       { name: 'Dewi Anggraini', email: 'dewi.a@unr.example', role: 'Issuer', org: UNR, status: 'aktif' },
       { name: 'Hendra Setiawan', email: 'hendra.s@unr.example', role: 'Issuer', org: UNR, status: 'aktif' },
-      { name: 'Rina Maharani', email: 'rina.maharani@email.example', role: 'Holder', org: UNR, status: 'aktif' },
-      { name: 'Nadia Putri', email: 'nadia.putri@email.example', role: 'Holder', org: UNR, status: 'aktif' },
-      { name: 'Ayu Lestari', email: 'ayu.lestari@email.example', role: 'Holder', org: UNR, status: 'aktif' },
-      { name: 'Fajar Hidayat', email: 'fajar.hidayat@email.example', role: 'Holder', org: UNR, status: 'aktif' },
+      { name: 'Rina Maharani', email: 'rina.maharani@email.example', role: 'Holder', org: UNR, status: 'aktif', pwHash: DEMO_PW_HASH },
+      { name: 'Nadia Putri', email: 'nadia.putri@email.example', role: 'Holder', org: UNR, status: 'aktif', pwHash: DEMO_PW_HASH },
+      { name: 'Ayu Lestari', email: 'ayu.lestari@email.example', role: 'Holder', org: UNR, status: 'aktif', pwHash: DEMO_PW_HASH },
+      { name: 'Fajar Hidayat', email: 'fajar.hidayat@email.example', role: 'Holder', org: UNR, status: 'aktif', pwHash: DEMO_PW_HASH },
       { name: 'Arif Kurniawan', email: 'arif.k@phb.example', role: 'Issuer', org: 'Politeknik Harapan Bangsa', status: 'ditangguhkan' },
       { name: 'Yohana Sitompul', email: 'yohana@certchain.example', role: 'Admin', org: 'CertChain', status: 'aktif' }
     ],
@@ -94,7 +97,13 @@ export function load(): DB {
     const s = window.localStorage.getItem(KEY);
     if (s) {
       const o = JSON.parse(s);
-      if (o && o.v === 1) return o as DB;
+      if (o && o.v === 1) {
+        // Data demo lama belum punya kata sandi: lengkapi akun lulusan contoh.
+        for (const u of (o as DB).users) {
+          if (u.role === 'Holder' && !u.pwHash && DEMO_HOLDERS.includes(u.email)) u.pwHash = DEMO_PW_HASH;
+        }
+        return o as DB;
+      }
     }
   } catch {
     /* abaikan */
