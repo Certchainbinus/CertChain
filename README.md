@@ -4,8 +4,8 @@ Web app untuk menerbitkan dan memverifikasi ijazah serta transkrip berbasis bloc
 Tampilannya menyesuaikan layar: di HP memakai tab bar di bawah, di laptop atau komputer (lebar 960 px ke atas) memakai tata letak website dengan menu samping dan tabel.
 Hash SHA-256 dokumen dicatat di smart contract, sehingga siapa pun bisa mengecek keasliannya tanpa menghubungi kampus.
 
-Prototipe Fase 1: semua halaman sudah jalan dengan data contoh di browser (localStorage).
-Hash PDF dan kode QR berfungsi sungguhan; transaksi wallet masih simulasi.
+Semua halaman sudah berjalan dengan data contoh di browser (localStorage), dan hash PDF serta kode QR berfungsi sungguhan.
+Penerbitan, pencabutan, dan verifikasi bisa memakai smart contract di Sepolia lewat MetaMask. Selama alamat kontrak belum diisi, transaksi disimulasikan (mode demo).
 Rencana lengkap ada di [Plan.md](./Plan.md).
 
 ## Menjalankan di komputer
@@ -55,15 +55,15 @@ Setelah tersambung, tab **Kampus** menampilkan pilihan **MetaMask (transaksi asl
 2. Di vercel.com, pilih **Add New Project**, impor repo `certchain`.
 3. Framework terdeteksi otomatis sebagai Next.js. Tekan **Deploy**.
 
-Setiap push ke branch `main` akan ter-deploy otomatis.
+Kalau repo sudah tersambung di **Settings → Git**, setiap push ke `main` ter-deploy otomatis. Kalau belum, buka tab **Deployments**, lalu buat deployment baru dari branch `main`.
 
 ## Struktur
 
 ```
 app/          halaman (App Router), satu folder per route
 components/   komponen bersama (Shell.tsx berisi menu samping dan navigasi atas versi website)
-contracts/    smart contract CertChain.sol (belum di-deploy)
-lib/          tipe data, data contoh, utilitas
+contracts/    smart contract CertChain.sol
+lib/          tipe data, data contoh, utilitas, koneksi kontrak (chain.ts)
 ```
 
-Bagian yang nanti diganti dengan smart contract ditandai komentar `Fase 2` di kode.
+Bagian yang belum selesai ditandai komentar `Fase 2` (kontrak) atau `Fase 3` (backend) di kode.

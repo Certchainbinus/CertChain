@@ -43,7 +43,7 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fase 2: ganti dengan autentikasi di backend (kata sandi di-hash dengan bcrypt).
+  // Fase 3: ganti dengan autentikasi di backend (kata sandi di-hash dengan bcrypt).
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');

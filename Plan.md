@@ -7,7 +7,7 @@
 | Framework | Next.js 14 (App Router) + React 18 | Routing per halaman, mudah deploy ke Vercel |
 | Bahasa | TypeScript | Tipe data sertifikat dan transaksi lebih aman |
 | Styling | Satu file `app/globals.css` dengan CSS variables | Mengikuti token warna dari desain UI, mendukung mode gelap |
-| Blockchain | ethers.js v6 + MetaMask | Koneksi wallet dan pemanggilan smart contract di Sepolia |
+| Blockchain | MetaMask (EIP-1193) + RPC publik Sepolia | Kirim transaksi lewat MetaMask, baca kontrak tanpa wallet; ABI ditulis sendiri di `lib/chain.ts` tanpa library tambahan |
 | Hash dokumen | Web Crypto API (SHA-256) | Hash dihitung di browser, file tidak dikirim ke blockchain |
 | Kode QR | qrcode (generate), jsQR (pindai) | Membuat QR sertifikat dan membaca QR dari kamera atau gambar |
 | Hosting | GitHub + Vercel | Push ke `main` otomatis ter-deploy |
@@ -75,12 +75,14 @@ certchain/
 │  ├─ CertificateView.tsx
 │  └─ ui.tsx                   # Icon, Tag, DL, Header, Tabs, Field, Steps, QrImg
 ├─ lib/
-│  ├─ store.ts                 # data contoh + localStorage (fase 1)
+│  ├─ store.ts                 # data off-chain + data contoh di localStorage
+│  ├─ chain.ts                 # MetaMask, RPC Sepolia, ABI kontrak CertChain
+│  ├─ pdf.ts                   # ubah foto menjadi PDF di browser
 │  ├─ utils.ts                 # SHA-256, format tanggal, konstanta
-│  ├─ types.ts                 # Certificate, Institution, Tx, VerificationLog
-│  └─ contract.ts              # ethers.js + ABI (dibuat di fase 2)
-├─ public/
-└─ .env.local                  # NEXT_PUBLIC_CONTRACT_ADDRESS, NEXT_PUBLIC_RPC_URL
+│  └─ types.ts                 # Certificate, Institution, Tx, VerificationLog
+├─ contracts/
+│  └─ CertChain.sol
+└─ .env.local                  # NEXT_PUBLIC_CERTCHAIN_ADDRESS, NEXT_PUBLIC_SEPOLIA_RPC (opsional)
 ```
 
 ## 5. Model data
@@ -97,6 +99,7 @@ interface Certificate {
   issuer: string;        // alamat wallet penerbit
   status: CertStatus; revokedAt?: string; reason?: string;
   txHash: string; block: number;
+  onchain?: boolean;     // true jika dicatat di kontrak Sepolia
 }
 ```
 
@@ -109,19 +112,20 @@ interface Certificate {
 - [x] Generate QR berisi tautan `/v/[id]` dan baca QR dari kamera atau gambar
 
 **Fase 2: Hubungkan ke blockchain**
-- [ ] Deploy `CertChain.sol` ke Sepolia (B01–B03)
-- [ ] Ganti fungsi di `lib/store.ts` dengan pemanggilan `lib/contract.ts`
-- [ ] Login wallet sungguhan dengan MetaMask (B04)
+- [x] Login wallet sungguhan dengan MetaMask dan cek `isIssuer` ke kontrak (B04)
+- [x] Penerbitan, pencabutan, dan verifikasi lewat `lib/chain.ts`, mode demo tetap tersedia
+- [ ] Deploy `CertChain.sol` ke Sepolia dan isi alamatnya di `lib/chain.ts` (B01–B03)
+- [ ] Kelola wallet penerbit dari halaman admin (`addIssuer`, `removeIssuer`)
 
 **Fase 3: Backend dan deploy**
-- [ ] API untuk data off-chain (profil, PDF, log)
-- [ ] Push ke GitHub, hubungkan repo ke Vercel
-- [ ] Isi environment variable di Vercel, lalu uji alur penuh (B32)
+- [x] Push ke GitHub dan deploy ke Vercel
+- [ ] API untuk data off-chain (profil, PDF, log) dan login lulusan di backend
+- [ ] Uji alur penuh di Sepolia (B32)
 
 ## 7. Deploy ke Vercel
 
 1. Buat repo GitHub `certchain`, push kode ke branch `main`.
 2. Di Vercel, pilih **Add New Project**, impor repo tersebut.
 3. Framework terdeteksi otomatis sebagai Next.js.
-4. Tambahkan `NEXT_PUBLIC_CONTRACT_ADDRESS` dan `NEXT_PUBLIC_RPC_URL` di Environment Variables.
+4. Opsional: tambahkan `NEXT_PUBLIC_CERTCHAIN_ADDRESS` di Environment Variables jika alamat kontrak tidak ditulis di `lib/chain.ts`.
 5. Deploy. Tautan verifikasi di QR memakai domain Vercel, misalnya `https://certchain.vercel.app/v/CERT-2026-001`.
