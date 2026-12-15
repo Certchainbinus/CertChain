@@ -28,6 +28,18 @@ export default function IssuedPage({ params }: { params: { id: string } }) {
     router.push('/issuer/issue');
   };
 
+  // Hasil penyimpanan ke server (email, akun lulusan, file PDF) untuk sertifikat yang baru saja terbit.
+  const note = a.issuedNote?.id === c.id ? a.issuedNote : null;
+  const subtitle = note
+    ? note.saved
+      ? note.emailed
+        ? `${c.name} sudah diberi tahu lewat email${note.holderCreated ? ', termasuk akun lulusannya' : ''}.`
+        : 'Data tersimpan di server, tetapi email pemberitahuan belum terkirim.'
+      : `Tercatat di blockchain, tetapi data pelengkap gagal disimpan ke server: ${note.error}`
+    : c.onchain
+      ? 'Tercatat di blockchain Sepolia.'
+      : 'Mode demo: transaksi dan email hanya disimulasikan.';
+
   const copy = async () => a.toast((await copyText(verifyUrl(c.id))) ? 'Tautan verifikasi disalin.' : 'Tidak bisa menyalin di perangkat ini.');
 
   return (
@@ -39,7 +51,13 @@ export default function IssuedPage({ params }: { params: { id: string } }) {
         <Icon n="check" s={26} />
         <h1 className="h2t" style={{ color: 'var(--ink)', fontSize: 28 }}>Sertifikat terbit</h1>
       </div>
-      <p className="sub">{c.name} sudah diberi tahu lewat email.</p>
+      <p className="sub">{subtitle}</p>
+      {note?.tempPassword ? (
+        <div className="note">
+          Akun lulusan sudah dibuat, tetapi email tidak terkirim. Serahkan kata sandi sementara ini langsung ke {c.name}. Kata sandi hanya ditampilkan sekali.
+          <p className="code mt16">{c.email} / {note.tempPassword}</p>
+        </div>
+      ) : null}
       <div className="split">
         <div className="issued">
           <div className="frame"><QrImg text={verifyUrl(c.id)} size={132} /></div>

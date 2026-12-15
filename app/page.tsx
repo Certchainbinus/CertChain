@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { Field, Icon, Tabs } from '@/components/ui';
 import { ADMIN_WALLET, ID_RE, ISSUER_WALLET, homeFor, sha256Text, sleep } from '@/lib/utils';
-import { chainReady, connectWallet, friendly, hasWallet, isIssuer } from '@/lib/chain';
+import { chainReady, connectWallet, friendly, getOwner, hasWallet, isIssuer } from '@/lib/chain';
+import { ApiError, api, backend } from '@/lib/api';
 
 const MAX_TRY = 5;
 const LOCK_MS = 30_000;
@@ -43,14 +44,26 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fase 3: ganti dengan autentikasi di backend (kata sandi di-hash dengan bcrypt).
+  // Akun demo dicek di browser. Akun lulusan asli (dibuat saat sertifikatnya terbit) dicek ke server.
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
     const wait = Math.ceil((lockUntil - Date.now()) / 1000);
     if (wait > 0) return setErr(`Terlalu banyak percobaan. Coba lagi dalam ${wait} detik.`);
     if (!email.trim() || !pw) return setErr('Isi email dan kata sandi.');
-    const u = a.db.users.find((x) => x.role === 'Holder' && x.email.toLowerCase() === email.trim().toLowerCase());
+    const u = a.db.users.find((x) => x.role === 'Holder' && !!x.pwHash && x.email.toLowerCase() === email.trim().toLowerCase());
+    if (!u && (await backend()).db) {
+      setBusy('holder');
+      try {
+        const r = await api<{ email: string; name: string }>('/api/auth/login', { body: { email: email.trim(), password: pw } });
+        setFails(0);
+        return a.login({ role: 'holder', email: r.email, name: r.name, api: true });
+      } catch (e2) {
+        return setErr(e2 instanceof ApiError ? e2.message : 'Server tidak bisa dihubungi. Coba lagi.');
+      } finally {
+        setBusy(null);
+      }
+    }
     const ok = !!u && !!u.pwHash && (await sha256Text(pw)) === u.pwHash;
     if (!u || !ok) {
       const n = fails + 1;
@@ -79,6 +92,21 @@ export default function LoginPage() {
       a.login({ role: 'issuer', wallet: addr, name: inst?.name ?? 'Universitas Nusantara Raya', chain: true });
     } catch (e) {
       setWerr((e as { code?: number }).code === 4001 ? 'Permintaan koneksi ditolak di MetaMask.' : friendly(e).replace(' Tidak ada perubahan tersimpan.', ''));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Admin asli: wallet harus sama dengan owner() kontrak.
+  const connectAdminReal = async () => {
+    if (!hasWallet()) return a.toast('MetaMask belum terpasang di browser ini. Pakai Admin demo untuk mencoba.');
+    setBusy('admin-real');
+    try {
+      const addr = await connectWallet();
+      if ((await getOwner()).toLowerCase() !== addr.toLowerCase()) return a.toast('Wallet ini bukan pemilik kontrak. Pakai Admin demo untuk mencoba.');
+      a.login({ role: 'admin', wallet: addr, name: 'Admin CertChain', chain: true });
+    } catch (e) {
+      a.toast((e as { code?: number }).code === 4001 ? 'Permintaan koneksi ditolak di MetaMask.' : friendly(e).replace(' Tidak ada perubahan tersimpan.', ''));
     } finally {
       setBusy(null);
     }
@@ -138,7 +166,7 @@ export default function LoginPage() {
             <input id="pw" className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
           </div>
           {err ? <p className="err-msg" role="alert">{err}</p> : null}
-          <button type="submit" className="btn mt24">Masuk</button>
+          <button type="submit" className="btn mt24" disabled={busy === 'holder'}>{busy === 'holder' ? 'Memeriksa…' : 'Masuk'}</button>
         </form>
       ) : (
         <div>
@@ -190,8 +218,13 @@ export default function LoginPage() {
       <div className="foot-links">
         <Link href="/info" className="link quiet">Cara kerja</Link>
         <Link href="/register" className="link quiet">Daftarkan institusi</Link>
+        {chainReady() ? (
+          <button type="button" className="link quiet" disabled={!!busy} onClick={connectAdminReal}>
+            {busy === 'admin-real' ? 'Menghubungkan…' : 'Masuk admin'}
+          </button>
+        ) : null}
         <button type="button" className="link quiet" disabled={!!busy} onClick={() => connect('admin', 'admin')}>
-          {busy === 'admin' ? 'Menghubungkan…' : 'Masuk admin'}
+          {busy === 'admin' ? 'Menyiapkan…' : chainReady() ? 'Admin demo' : 'Masuk admin'}
         </button>
       </div>
       </div>

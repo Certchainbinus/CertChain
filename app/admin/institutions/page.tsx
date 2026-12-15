@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useApp } from '@/components/AppProvider';
 import { Tabs } from '@/components/ui';
 import { pushTx } from '@/lib/store';
+import { addIssuerOnchain, friendly, removeIssuerOnchain } from '@/lib/chain';
 import type { Institution, TxType } from '@/lib/types';
 import { NETWORKS, fmtD, short } from '@/lib/utils';
 
@@ -14,16 +15,33 @@ export default function InstitutionsPage() {
   const list = ins.filter((i) => i.status === tab);
   const n = (s: string) => ins.filter((i) => i.status === s).length;
 
-  // Fase 2: ganti dengan contract.addIssuer(wallet) / contract.removeIssuer(wallet).
+  // Admin dengan wallet asli: setujui = addIssuer, nonaktifkan = removeIssuer di kontrak Sepolia.
+  const chain = !!a.db.session?.chain;
   const act = (i: Institution, to: 'aktif' | 'nonaktif', label: string, type: TxType) =>
     a.openWallet({
-      rows: [['Aksi', label], ['Institusi', i.name], ['Wallet', short(i.wallet), true], ['Jaringan', NETWORKS[a.db.settings.network]]],
-      run: () => {
+      real: chain,
+      rows: [
+        ['Aksi', label],
+        ['Institusi', i.name],
+        ['Wallet', short(i.wallet), true],
+        ['Fungsi kontrak', to === 'aktif' ? 'addIssuer' : 'removeIssuer', true],
+        ['Jaringan', chain ? 'Sepolia' : NETWORKS[a.db.settings.network]]
+      ],
+      run: async () => {
+        let real: { hash: string; block: number } | undefined;
+        if (chain) {
+          try {
+            const from = a.db.session?.wallet as string;
+            real = to === 'aktif' ? await addIssuerOnchain(from, i.wallet) : await removeIssuerOnchain(from, i.wallet);
+          } catch (e) {
+            throw new Error(friendly(e));
+          }
+        }
         a.update((d) => {
           const x = d.institutions.find((y) => y.id === i.id)!;
           x.status = to;
           if (to === 'aktif') x.approvedAt = new Date().toISOString();
-          pushTx(d, { type, label, ref: i.name, inst: 'Admin' });
+          pushTx(d, { type, label, ref: i.name, inst: 'Admin' }, real);
           return d;
         });
         a.toast(to === 'aktif' ? `${i.name} disetujui sebagai penerbit.` : `${i.name} dinonaktifkan.`);

@@ -2,10 +2,11 @@
 
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import type { Certificate, DB, Draft, Session } from '@/lib/types';
+import type { CertStatus, DB, Draft, Session } from '@/lib/types';
 import { emptyDraft, load, pushTx, save, seed } from '@/lib/store';
 import { clone, homeFor } from '@/lib/utils';
 import { chainReady, findByHash, friendly, getCertificate, issueOnchain } from '@/lib/chain';
+import { ServerCert, api, backend, uploadPdf } from '@/lib/api';
 import WalletModal, { WalletRequest } from './WalletModal';
 import TabBar, { isTabbed } from './TabBar';
 import { PublicNav, SideNav } from './Shell';
@@ -24,9 +25,21 @@ interface AppCtx {
   resetDemo: () => void;
   verifyId: (id: string, via: string, replace?: boolean) => void;
   verifyHash: (hash: string, via: string) => void;
-  logCheck: (c: Certificate | undefined, q: string, via: string) => void;
+  logCheck: (id: string | null, q: string, via: string, result: CertStatus | 'tidak') => void;
   issue: () => Promise<void>;
   issuedFile: { id: string; url: string; name: string } | null;
+  issuedNote: IssuedNote | null;
+}
+
+/** Hasil penyimpanan data pelengkap ke server setelah sertifikat tercatat di blockchain. */
+export interface IssuedNote {
+  id: string;
+  saved: boolean;
+  file?: boolean;
+  emailed?: boolean;
+  holderCreated?: boolean;
+  tempPassword?: string;
+  error?: string;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -57,6 +70,8 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     });
   // PDF yang baru saja dicatat, supaya bisa diunduh dari halaman Sertifikat terbit.
   const [issuedFile, setIssuedFile] = useState<{ id: string; url: string; name: string } | null>(null);
+  const [issuedNote, setIssuedNote] = useState<IssuedNote | null>(null);
+  const synced = useRef('');
 
   useEffect(() => {
     setDb(load());
@@ -67,6 +82,41 @@ export default function AppProvider({ children }: { children: ReactNode }) {
       /* abaikan */
     }
   }, []);
+
+  // Lulusan yang masuk lewat akun server: ambil sertifikat dan riwayat pemeriksaannya.
+  const holderKey = db?.session?.role === 'holder' && db.session.api ? db.session.email || '' : '';
+  useEffect(() => {
+    if (!holderKey || synced.current === holderKey) return;
+    synced.current = holderKey;
+    api<{ certs: ServerCert[]; checks: { id: string; q: string; via: string; result: CertStatus | 'tidak'; at: string }[] }>('/api/me')
+      .then((me) =>
+        setDb((prev) => {
+          if (!prev) return prev;
+          const next = clone(prev);
+          for (const c of me.certs) {
+            const row = {
+              id: c.id, name: c.name, nim: c.nim, email: c.email, program: c.program, type: c.type, graduatedAt: c.graduatedAt.slice(0, 10),
+              issuedAt: c.issuedAt, institution: c.institution, issuer: c.issuer, status: c.status, docHash: c.docHash, txHash: c.txHash,
+              block: c.block, revokedAt: c.revokedAt || undefined, reason: c.reason || undefined, onchain: true, hasFile: c.hasFile
+            };
+            const i = next.certs.findIndex((x) => x.id === c.id);
+            if (i >= 0) next.certs[i] = { ...next.certs[i], ...row };
+            else next.certs.unshift(row);
+          }
+          const seen = new Set(next.vlogs.map((v) => `${v.id}|${v.at}`));
+          for (const v of me.checks) if (!seen.has(`${v.id}|${v.at}`)) next.vlogs.push(v);
+          next.vlogs.sort((x, y) => y.at.localeCompare(x.at));
+          save(next);
+          return next;
+        })
+      )
+      .catch((e) => {
+        if ((e as { status?: number }).status === 401) {
+          synced.current = '';
+          setToast('Sesi berakhir. Silakan masuk lagi.');
+        }
+      });
+  }, [holderKey]);
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -104,6 +154,8 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    if (dbRef.current?.session?.api) void api('/api/auth/logout', { body: {} }).catch(() => null);
+    synced.current = '';
     update((d) => {
       d.session = null;
       return d;
@@ -119,16 +171,19 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     setToast('Data demo dikembalikan.');
   };
 
-  const logCheck = (c: Certificate | undefined, q: string, via: string) =>
+  // Dicatat setelah hasil verifikasi diketahui (termasuk hasil dari kontrak), lalu dikirim ke server bila ada.
+  const logCheck = (id: string | null, q: string, via: string, result: CertStatus | 'tidak') => {
     update((d) => {
-      d.vlogs.unshift({ id: c ? c.id : null, q, via, at: new Date().toISOString(), result: c ? c.status : 'tidak' });
+      d.vlogs.unshift({ id, q, via, at: new Date().toISOString(), result });
       d.vlogs = d.vlogs.slice(0, 200);
       return d;
     });
+    void backend()
+      .then((be) => (be.db ? api('/api/verifications', { body: { id, q, via, result } }) : null))
+      .catch(() => null);
+  };
 
   const verifyId = (id: string, via: string, replace = false) => {
-    const c = dbRef.current?.certs.find((x) => x.id === id);
-    logCheck(c, id, via);
     const url = `/v/${encodeURIComponent(id)}?via=${via}`;
     if (replace) router.replace(url);
     else router.push(url);
@@ -136,7 +191,6 @@ export default function AppProvider({ children }: { children: ReactNode }) {
 
   const verifyHash = async (hash: string, via: string) => {
     const c = dbRef.current?.certs.find((x) => x.docHash === hash);
-    logCheck(c, hash, via);
     if (c) return router.push(`/v/${c.id}?via=${via}`);
     // Tidak ada di data browser ini: cari langsung di kontrak Sepolia.
     if (chainReady()) {
@@ -169,15 +223,50 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     let seq = st.seq;
     let id = mkId(seq);
     let real: { hash: string; block: number } | undefined;
+    const be = s.chain ? await backend() : null;
     if (s.chain) {
       try {
-        // Nomor urut disimpan per browser, jadi cari ID yang belum dipakai di kontrak.
-        for (let i = 0; i < 50 && ((await getCertificate(id)).status !== 0 || st.certs.some((c) => c.id === id)); i++) id = mkId(++seq);
+        // ID dari nomor urut di server bila backend aktif, jika tidak dari nomor urut di browser.
+        // ID yang sudah dipakai di kontrak atau di browser ini dilewati.
+        const pick = async (): Promise<string> => {
+          if (be?.db) {
+            try {
+              return (await api<{ id: string }>('/api/next-id', { body: { min: seq } })).id;
+            } catch {
+              /* pakai nomor urut lokal */
+            }
+          }
+          return mkId(seq);
+        };
+        id = await pick();
+        for (let i = 0; i < 50 && ((await getCertificate(id)).status !== 0 || st.certs.some((c) => c.id === id)); i++) {
+          seq = Math.max(seq, Number(id.split('-')[2]) || seq) + 1;
+          id = await pick();
+        }
+        seq = Math.max(seq, Number(id.split('-')[2]) || seq);
         real = await issueOnchain(s.wallet as string, id, d.hash);
       } catch (e) {
         fail(friendly(e));
       }
     }
+    // Data pelengkap (nama, NIM, email, PDF) ke server. Server mengecek transaksinya di kontrak dulu.
+    let note: IssuedNote | null = null;
+    if (real && be?.db) {
+      try {
+        let fileUrl: string | undefined;
+        if (be.blob && d.fileUrl) fileUrl = await uploadPdf(id, real.hash, await (await fetch(d.fileUrl)).blob());
+        const r = await api<{ emailed: boolean; holderCreated: boolean; tempPassword?: string }>('/api/certificates', {
+          body: {
+            id, txHash: real.hash, name: d.name.trim(), nim: d.nim, email: d.email.trim(), program: d.program, type: d.type,
+            graduatedAt: d.grad, institution: s.name, fileUrl
+          }
+        });
+        note = { id, saved: true, file: !!fileUrl, emailed: r.emailed, holderCreated: r.holderCreated, tempPassword: r.tempPassword };
+      } catch (e) {
+        note = { id, saved: false, error: (e as Error).message };
+      }
+    }
+    setIssuedNote(note);
     update((x) => {
       const tx = pushTx(x, { type: 'terbit', label: 'Penerbitan', ref: id, inst: s.name }, real);
       x.seq = seq + 1;
@@ -196,7 +285,8 @@ export default function AppProvider({ children }: { children: ReactNode }) {
         docHash: d.hash,
         txHash: tx.hash,
         block: tx.block,
-        onchain: !!real
+        onchain: !!real,
+        hasFile: !!note?.file
       });
       if (!x.users.some((u) => u.role === 'Holder' && u.email === d.email.trim())) {
         x.users.push({ name: d.name.trim(), email: d.email.trim(), role: 'Holder', org: s.name, status: 'aktif' });
@@ -210,7 +300,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
 
   const ctx: AppCtx = {
     db, dbRef, update, toast: setToast, openWallet: setWallet, draft, setDraft, goBack,
-    login, logout, resetDemo, verifyId, verifyHash, logCheck, issue, issuedFile
+    login, logout, resetDemo, verifyId, verifyHash, logCheck, issue, issuedFile, issuedNote
   };
 
   const role = db.session?.role;

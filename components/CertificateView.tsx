@@ -53,9 +53,19 @@ export default function CertificateView({ id }: { id?: string }) {
         <button type="button" className="btn" onClick={() => router.push(`/holder/share?id=${c.id}`)}>
           Bagikan
         </button>
-        <button type="button" className="btn sec" onClick={() => a.toast('PDF asli diunduh dari server kampus setelah backend terhubung.')}>
-          Unduh PDF
-        </button>
+        {a.db.session?.api && c.hasFile ? (
+          <a className="btn sec" href={`/api/certificates/${encodeURIComponent(c.id)}/file`} target="_blank" rel="noreferrer">
+            Unduh PDF
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="btn sec"
+            onClick={() => a.toast(a.db.session?.api ? 'File PDF untuk sertifikat ini belum tersimpan di server kampus.' : 'Unduh PDF tersedia untuk akun lulusan asli. Akun demo tidak menyimpan file.')}
+          >
+            Unduh PDF
+          </button>
+        )}
       </div>
       <button type="button" className="link block" onClick={() => router.push(`/v/${c.id}/history`)}>
         Bukti blockchain

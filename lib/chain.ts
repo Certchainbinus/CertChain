@@ -18,7 +18,24 @@ const SEL = {
   getCertificate: 'ed0f2e75', // getCertificate(string)
   findByHash: '51c98991', // findByHash(bytes32)
   isIssuer: '877b9a67', // isIssuer(address)
-  paused: '5c975abb' // paused()
+  paused: '5c975abb', // paused()
+  owner: '8da5cb5b', // owner()
+  addIssuer: '20694db0', // addIssuer(address)
+  removeIssuer: '47bc7093', // removeIssuer(address)
+  setPaused: '16c38b3c' // setPaused(bool)
+};
+
+/** Blok tempat kontrak di-deploy; log transaksi dibaca mulai dari blok ini. */
+export const DEPLOY_BLOCK = Number(process.env.NEXT_PUBLIC_CERTCHAIN_FROM_BLOCK || 12344700);
+
+// topic0 = keccak256 dari signature event.
+export const TOPIC = {
+  issued: '0x1d6247a01242bd78bef770d2d138b88590af39adcaf06ad972de51cac21cad5c', // CertificateIssued(string,bytes32,address,uint64)
+  revoked: '0x4625c15b416e82b829e2cbd2609e17b724a396e28d07da07b7dd06612ee42f56', // CertificateRevoked(string,address,uint64)
+  issuerAdded: '0x05e7c881d716bee8cb7ed92293133ba156704252439e5c502c277448f04e20c2', // IssuerAdded(address)
+  issuerRemoved: '0xaf66545c919a3be306ee446d8f42a9558b5b022620df880517bc9593ec0f2d52', // IssuerRemoved(address)
+  pausedSet: '0x40db37ff5c0bdc2c427fbb2078c8f24afea940abac0e3c23bb4ea3bf2da2b212', // PausedSet(bool)
+  ownership: '0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0' // OwnershipTransferred(address,address)
 };
 
 const ERRORS: Record<string, string> = {
@@ -83,7 +100,11 @@ export const encode = {
   getCertificate: (id: string) => `0x${SEL.getCertificate}${num(32)}${encString(id)}`,
   findByHash: (docHash: string) => `0x${SEL.findByHash}${pad(strip(docHash))}`,
   isIssuer: (addr: string) => `0x${SEL.isIssuer}${pad(strip(addr))}`,
-  paused: () => `0x${SEL.paused}`
+  paused: () => `0x${SEL.paused}`,
+  owner: () => `0x${SEL.owner}`,
+  addIssuer: (addr: string) => `0x${SEL.addIssuer}${pad(strip(addr))}`,
+  removeIssuer: (addr: string) => `0x${SEL.removeIssuer}${pad(strip(addr))}`,
+  setPaused: (v: boolean) => `0x${SEL.setPaused}${num(v ? 1 : 0)}`
 };
 
 export const decode = {
@@ -102,7 +123,14 @@ export const decode = {
     const offset = parseInt(word(d, 0), 16);
     return { id: decString(d, offset), status: parseInt(word(d, 1), 16) as OnchainStatus };
   },
-  bool: (ret: string) => parseInt(strip(ret) || '0', 16) === 1
+  bool: (ret: string) => parseInt(strip(ret) || '0', 16) === 1,
+  address: (ret: string) => `0x${strip(ret).slice(-40)}`,
+  /** string pertama di data event (offset di word 0). */
+  eventString: (data: string) => {
+    const d = strip(data);
+    return decString(d, parseInt(word(d, 0), 16));
+  },
+  word: (data: string, i: number) => word(strip(data), i)
 };
 
 // ---------- Pesan error ----------
@@ -166,6 +194,45 @@ export async function isPaused() {
   return decode.bool(await call(encode.paused()));
 }
 
+export async function getOwner() {
+  return decode.address(await call(encode.owner()));
+}
+
+export type ChainEventType = 'terbit' | 'cabut' | 'setuju' | 'nonaktifkan' | 'jeda' | 'owner';
+
+export interface ChainEvent {
+  type: ChainEventType;
+  label: string;
+  ref: string;
+  actor: string;
+  hash: string;
+  block: number;
+  at: string;
+}
+
+/** Semua event kontrak sejak deploy, terbaru di atas. Waktu diambil dari blok masing-masing. */
+export async function getEvents(): Promise<ChainEvent[]> {
+  const logs: any[] = await rpc('eth_getLogs', [{ address: CONTRACT_ADDRESS, fromBlock: `0x${DEPLOY_BLOCK.toString(16)}`, toBlock: 'latest' }]);
+  const times = new Map<string, string>();
+  for (const bn of Array.from(new Set(logs.map((l) => l.blockNumber as string)))) {
+    const b = await rpc('eth_getBlockByNumber', [bn, false]);
+    times.set(bn, new Date(parseInt(b.timestamp, 16) * 1000).toISOString());
+  }
+  const addr = (t: string) => `0x${strip(t).slice(-40)}`;
+  const out: ChainEvent[] = [];
+  for (const l of logs) {
+    const base = { hash: l.transactionHash as string, block: parseInt(l.blockNumber, 16), at: times.get(l.blockNumber) || '' };
+    const t0 = (l.topics[0] || '').toLowerCase();
+    if (t0 === TOPIC.issued) out.push({ ...base, type: 'terbit', label: 'Penerbitan', ref: decode.eventString(l.data), actor: addr(l.topics[2]) });
+    else if (t0 === TOPIC.revoked) out.push({ ...base, type: 'cabut', label: 'Pencabutan', ref: decode.eventString(l.data), actor: addr(l.topics[1]) });
+    else if (t0 === TOPIC.issuerAdded) out.push({ ...base, type: 'setuju', label: 'Penerbit ditambahkan', ref: addr(l.topics[1]), actor: '' });
+    else if (t0 === TOPIC.issuerRemoved) out.push({ ...base, type: 'nonaktifkan', label: 'Penerbit dinonaktifkan', ref: addr(l.topics[1]), actor: '' });
+    else if (t0 === TOPIC.pausedSet) out.push({ ...base, type: 'jeda', label: decode.bool(l.data) ? 'Penerbitan dijeda' : 'Penerbitan dilanjutkan', ref: 'Kontrak', actor: '' });
+    else if (t0 === TOPIC.ownership) out.push({ ...base, type: 'owner', label: 'Pemilik kontrak ditetapkan', ref: addr(l.topics[2]), actor: '' });
+  }
+  return out.sort((a, b) => b.block - a.block);
+}
+
 // ---------- Wallet ----------
 
 async function ensureSepolia(w: Eip1193) {
@@ -222,3 +289,6 @@ export async function sendTx(from: string, data: string): Promise<{ hash: string
 
 export const issueOnchain = (from: string, id: string, docHash: string) => sendTx(from, encode.issue(id, docHash));
 export const revokeOnchain = (from: string, id: string) => sendTx(from, encode.revoke(id));
+export const addIssuerOnchain = (from: string, issuer: string) => sendTx(from, encode.addIssuer(issuer));
+export const removeIssuerOnchain = (from: string, issuer: string) => sendTx(from, encode.removeIssuer(issuer));
+export const setPausedOnchain = (from: string, value: boolean) => sendTx(from, encode.setPaused(value));
