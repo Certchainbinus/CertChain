@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { DropZone, Field, Header, Icon, PickedFile, Tabs, fmtSize } from '@/components/ui';
@@ -14,6 +14,14 @@ export default function VerifyPage({ searchParams }: { searchParams: { tab?: str
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<PickedFile | null>(null);
+
+  // Halaman ini dirender statis, jadi searchParams dari props kosong di Vercel. Parameter dibaca langsung dari URL.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('tab') === 'pdf') setTab('pdf');
+    const q = p.get('q');
+    if (q) setId(q);
+  }, []);
 
   const submitId = async (e: FormEvent) => {
     e.preventDefault();
