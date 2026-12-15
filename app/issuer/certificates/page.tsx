@@ -3,6 +3,7 @@
 import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
+import { friendly, revokeOnchain } from '@/lib/chain';
 import { Icon, Tabs, Tag } from '@/components/ui';
 import { pushTx } from '@/lib/store';
 import type { Certificate } from '@/lib/types';
@@ -24,14 +25,24 @@ export default function CertificatesPage() {
     .filter((c) => !t || c.name.toLowerCase().includes(t) || c.nim.includes(t) || c.id.toLowerCase().includes(t))
     .sort(byIssuedDesc);
 
-  // Fase 2: ganti dengan contract.revokeCertificate(id, reason).
+  // Sertifikat yang tercatat di Sepolia dicabut lewat kontrak; alasan pencabutan tetap disimpan di luar blockchain.
   const revoke = (c: Certificate) =>
     a.openWallet({
-      rows: [['Aksi', 'Cabut sertifikat'], ['Sertifikat', c.id, true], ['Alasan', reason], ['Jaringan', NETWORKS[a.db.settings.network]]],
-      run: () => {
+      real: !!c.onchain,
+      rows: [['Aksi', 'Cabut sertifikat'], ['Sertifikat', c.id, true], ['Alasan', reason], ['Jaringan', c.onchain ? 'Sepolia' : NETWORKS[a.db.settings.network]]],
+      run: async () => {
+        let real: { hash: string; block: number } | undefined;
+        if (c.onchain) {
+          if (!s.chain) throw new Error('Sertifikat ini tercatat di Sepolia. Masuk dengan MetaMask (Sepolia) untuk mencabutnya.');
+          try {
+            real = await revokeOnchain(s.wallet as string, c.id);
+          } catch (e) {
+            throw new Error(friendly(e));
+          }
+        }
         a.update((d) => {
           const x = d.certs.find((y) => y.id === c.id)!;
-          const tx = pushTx(d, { type: 'cabut', label: 'Pencabutan', ref: c.id, inst: s.name });
+          const tx = pushTx(d, { type: 'cabut', label: 'Pencabutan', ref: c.id, inst: s.name }, real);
           x.status = 'dicabut';
           x.revokedAt = tx.at;
           x.reason = reason;

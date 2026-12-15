@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useApp } from '@/components/AppProvider';
 import { DL, Header, PdfPreview, Steps } from '@/components/ui';
 import { NETWORKS, fmtD, short } from '@/lib/utils';
+import { CONTRACT_ADDRESS } from '@/lib/chain';
 
 export default function IssueReviewPage() {
   const a = useApp();
@@ -23,13 +24,15 @@ export default function IssueReviewPage() {
 
   const sign = () => {
     const st = a.dbRef.current!;
+    const real = !!st.session?.chain;
     a.openWallet({
+      real,
       rows: [
         ['Aksi', 'Terbitkan sertifikat'],
         ['Penerima', d.name],
-        ['Kontrak', short(st.settings.contract), true],
-        ['Jaringan', NETWORKS[st.settings.network]],
-        ['Biaya gas', '≈ 0,00042 SepoliaETH']
+        ['Kontrak', short(real ? CONTRACT_ADDRESS : st.settings.contract), true],
+        ['Jaringan', real ? 'Sepolia' : NETWORKS[st.settings.network]],
+        ['Biaya gas', real ? 'Ditampilkan di MetaMask' : '≈ 0,00042 SepoliaETH']
       ],
       run: () => a.issue(),
       onReject: () => a.toast('Transaksi dibatalkan. Tidak ada perubahan.')

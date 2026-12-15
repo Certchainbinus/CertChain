@@ -6,12 +6,13 @@ import { short, sleep } from '@/lib/utils';
 
 export interface WalletRequest {
   rows: Row[];
-  run: () => void;
+  run: () => void | Promise<void>;
   onReject?: () => void;
+  /** true: run() mengirim transaksi asli lewat MetaMask ke Sepolia. */
+  real?: boolean;
 }
 
-// Fase 1: transaksi disimulasikan.
-// Fase 2: ganti isi approve() dengan pemanggilan kontrak lewat ethers.js dan tunggu receipt.
+// Mode demo: transaksi disimulasikan. Mode Sepolia: run() membuka MetaMask dan menunggu transaksi masuk blok.
 export default function WalletModal({ req, wallet, close }: { req: WalletRequest; wallet?: string; close: () => void }) {
   const [phase, setPhase] = useState<'awaiting' | 'pending' | 'failed'>('awaiting');
   const [err, setErr] = useState('');
@@ -34,9 +35,9 @@ export default function WalletModal({ req, wallet, close }: { req: WalletRequest
 
   const approve = async () => {
     setPhase('pending');
-    await sleep(1500);
+    if (!req.real) await sleep(1500);
     try {
-      req.run();
+      await req.run();
       close();
     } catch (e) {
       setErr((e as Error).message || 'Transaksi gagal.');
@@ -57,6 +58,7 @@ export default function WalletModal({ req, wallet, close }: { req: WalletRequest
         </h2>
         <p className="sub">
           MetaMask, <span className="mono">{short(wallet)}</span>
+          {req.real ? ' · Sepolia' : ' · mode demo'}
         </p>
         <DL rows={req.rows} />
         {phase === 'awaiting' && (
@@ -65,14 +67,14 @@ export default function WalletModal({ req, wallet, close }: { req: WalletRequest
               Tolak
             </button>
             <button type="button" className="btn" onClick={approve}>
-              Setujui
+              {req.real ? 'Lanjut ke MetaMask' : 'Setujui'}
             </button>
           </div>
         )}
         {phase === 'pending' && (
           <div className="pending" aria-live="polite">
             <span className="spinner" />
-            Menunggu konfirmasi jaringan…
+            {req.real ? 'Konfirmasi di jendela MetaMask, lalu tunggu transaksi masuk blok (biasanya 15–30 detik)…' : 'Menunggu konfirmasi jaringan…'}
           </div>
         )}
         {phase === 'failed' && (
