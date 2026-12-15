@@ -114,7 +114,7 @@ interface Certificate {
 **Fase 2: Hubungkan ke blockchain**
 - [x] Login wallet sungguhan dengan MetaMask dan cek `isIssuer` ke kontrak (B04)
 - [x] Penerbitan, pencabutan, dan verifikasi lewat `lib/chain.ts`, mode demo tetap tersedia
-- [ ] Deploy `CertChain.sol` ke Sepolia dan isi alamatnya di `lib/chain.ts` (B01–B03)
+- [x] Deploy `CertChain.sol` ke Sepolia dan isi alamatnya di `lib/chain.ts` (B01–B03), alamat `0xe3307b8d36a3ac7c3dc9e918f1e2889f6124f7f7`
 - [ ] Kelola wallet penerbit dari halaman admin (`addIssuer`, `removeIssuer`)
 
 **Fase 3: Backend dan deploy**

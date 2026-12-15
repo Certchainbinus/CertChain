@@ -2,7 +2,7 @@
 // Baca data lewat RPC publik (tidak perlu wallet), tulis data lewat MetaMask (EIP-1193).
 
 /** Alamat kontrak hasil deploy. Kosong = aplikasi hanya berjalan dalam mode demo. */
-export const DEPLOYED_ADDRESS = '';
+export const DEPLOYED_ADDRESS = '0xe3307b8d36a3ac7c3dc9e918f1e2889f6124f7f7';
 export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CERTCHAIN_ADDRESS || DEPLOYED_ADDRESS).trim();
 export const RPC_URL = process.env.NEXT_PUBLIC_SEPOLIA_RPC || 'https://ethereum-sepolia-rpc.publicnode.com';
 export const SEPOLIA_ID = '0xaa36a7'; // 11155111

@@ -5,7 +5,7 @@ Tampilannya menyesuaikan layar: di HP memakai tab bar di bawah, di laptop atau k
 Hash SHA-256 dokumen dicatat di smart contract, sehingga siapa pun bisa mengecek keasliannya tanpa menghubungi kampus.
 
 Semua halaman sudah berjalan dengan data contoh di browser (localStorage), dan hash PDF serta kode QR berfungsi sungguhan.
-Penerbitan, pencabutan, dan verifikasi bisa memakai smart contract di Sepolia lewat MetaMask. Selama alamat kontrak belum diisi, transaksi disimulasikan (mode demo).
+Penerbitan, pencabutan, dan verifikasi memakai smart contract di Sepolia lewat MetaMask. Mode demo (transaksi disimulasikan) tetap tersedia.
 Rencana lengkap ada di [Plan.md](./Plan.md).
 
 ## Menjalankan di komputer
@@ -40,9 +40,11 @@ Data tersimpan di browser masing-masing. Untuk mengembalikan data contoh: Admin,
 
 ## Menyambungkan ke blockchain Sepolia
 
-Tanpa alamat kontrak, aplikasi berjalan dalam mode demo (transaksi disimulasikan). Setelah kontrak di-deploy:
+Kontrak sudah di-deploy di Sepolia: [`0xe3307b8d36a3ac7c3dc9e918f1e2889f6124f7f7`](https://sepolia.etherscan.io/address/0xe3307b8d36a3ac7c3dc9e918f1e2889f6124f7f7). Alamat ini tertulis di `DEPLOYED_ADDRESS` (`lib/chain.ts`).
 
-1. Buka [Remix](https://remix.ethereum.org), buat file `CertChain.sol`, salin isi `contracts/CertChain.sol`, lalu compile dengan Solidity 0.8.20 atau lebih baru.
+Untuk men-deploy ulang kontrak sendiri:
+
+1. Buka [Remix](https://app.remix.live), buat file `CertChain.sol`, salin isi `contracts/CertChain.sol`, lalu compile dengan Solidity 0.8.20 atau lebih baru.
 2. Di **Deploy & run transactions**, pilih Environment **Injected Provider - MetaMask** dengan jaringan Sepolia, lalu **Deploy**. Wallet yang men-deploy otomatis menjadi admin kontrak sekaligus penerbit.
 3. Salin alamat kontrak ke `DEPLOYED_ADDRESS` di `lib/chain.ts` (atau isi environment variable `NEXT_PUBLIC_CERTCHAIN_ADDRESS` di Vercel), lalu deploy ulang website.
 4. Untuk menambah wallet penerbit lain, panggil `addIssuer(alamat)` dari Remix dengan wallet admin.
