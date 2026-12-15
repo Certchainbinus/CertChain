@@ -24,7 +24,7 @@ Buka http://localhost:3000.
 | Peran | Cara masuk |
 | --- | --- |
 | Lulusan | Tab **Lulusan**, email dan sandi (`demo1234`) sudah terisi, tekan **Masuk**. Sandi yang salah ditolak, dan setelah 5 kali salah login dikunci 30 detik |
-| Kampus (issuer) | Tab **Kampus**, pilih wallet mana saja |
+| Kampus (issuer) | Tab **Kampus**, pilih wallet mana saja di bagian mode demo, atau MetaMask Sepolia jika kontrak sudah tersambung |
 | Admin | Tautan **Masuk admin** di bawah layar Masuk |
 | HRD (verifier) | Tanpa akun: **Pindai QR sertifikat** atau **Cek dengan ID sertifikat** |
 
@@ -37,6 +37,17 @@ Data tersimpan di browser masing-masing. Untuk mengembalikan data contoh: Admin,
 3. Pindai QR di halaman Sertifikat Terbit dengan kamera HP: langsung membuka halaman hasil verifikasi.
 4. Cabut sertifikat di Daftar Sertifikat, lalu verifikasi lagi: hasilnya **Dicabut**.
 5. Setelah sertifikat terbit, tekan **Terbitkan lagi untuk angkatan yang sama**: program studi, jenis dokumen, dan tanggal lulus sudah terisi.
+
+## Menyambungkan ke blockchain Sepolia
+
+Tanpa alamat kontrak, aplikasi berjalan dalam mode demo (transaksi disimulasikan). Setelah kontrak di-deploy:
+
+1. Buka [Remix](https://remix.ethereum.org), buat file `CertChain.sol`, salin isi `contracts/CertChain.sol`, lalu compile dengan Solidity 0.8.20 atau lebih baru.
+2. Di **Deploy & run transactions**, pilih Environment **Injected Provider - MetaMask** dengan jaringan Sepolia, lalu **Deploy**. Wallet yang men-deploy otomatis menjadi admin kontrak sekaligus penerbit.
+3. Salin alamat kontrak ke `DEPLOYED_ADDRESS` di `lib/chain.ts` (atau isi environment variable `NEXT_PUBLIC_CERTCHAIN_ADDRESS` di Vercel), lalu deploy ulang website.
+4. Untuk menambah wallet penerbit lain, panggil `addIssuer(alamat)` dari Remix dengan wallet admin.
+
+Setelah tersambung, tab **Kampus** menampilkan pilihan **MetaMask (transaksi asli di jaringan Sepolia)**. Penerbitan dan pencabutan dikirim ke kontrak, dan halaman verifikasi membaca status langsung dari kontrak sehingga hasilnya sama di perangkat mana pun. Nama, NIM, berkas, dan alasan pencabutan tetap disimpan di luar blockchain. Pilihan mode demo tetap tersedia.
 
 ## Deploy ke Vercel
 

@@ -6,6 +6,7 @@ import { useApp } from '@/components/AppProvider';
 import { DL, Header, Icon, QrImg, verifyUrl } from '@/components/ui';
 import { emptyDraft } from '@/lib/store';
 import { copyText, fmtDT, short } from '@/lib/utils';
+import { txUrl } from '@/lib/chain';
 
 export default function IssuedPage({ params }: { params: { id: string } }) {
   const a = useApp();
@@ -51,6 +52,9 @@ export default function IssuedPage({ params }: { params: { id: string } }) {
         <div>
           <div className="mt24">
             <DL rows={[['Penerima', c.name], ['Dokumen', `${c.type}, ${c.program}`], ['Tx hash', short(c.txHash), true], ['Blok', c.block.toLocaleString('id-ID'), true], ['Waktu', fmtDT(c.issuedAt)]]} />
+            {c.onchain ? (
+              <a className="link block" href={txUrl(c.txHash)} target="_blank" rel="noreferrer">Lihat transaksi di Sepolia Etherscan</a>
+            ) : null}
           </div>
           {a.issuedFile?.id === c.id ? (
             <div className="note">

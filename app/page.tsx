@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { Field, Icon, Tabs } from '@/components/ui';
 import { ADMIN_WALLET, ID_RE, ISSUER_WALLET, homeFor, sha256Text, sleep } from '@/lib/utils';
+import { chainReady, connectWallet, friendly, hasWallet, isIssuer } from '@/lib/chain';
 
 const MAX_TRY = 5;
 const LOCK_MS = 30_000;
@@ -66,7 +67,24 @@ export default function LoginPage() {
     a.login({ role: 'holder', email: u.email, name: u.name });
   };
 
-  // Fase 2: ganti dengan ethers BrowserProvider + eth_requestAccounts, lalu cek isIssuer(address) ke kontrak.
+  // Mode Sepolia: MetaMask asli, lalu cek isIssuer(address) ke kontrak.
+  const connectReal = async () => {
+    setWerr('');
+    if (!hasWallet()) return setWerr('MetaMask belum terpasang di browser ini. Pasang dari metamask.io, lalu muat ulang halaman.');
+    setBusy('sepolia');
+    try {
+      const addr = await connectWallet();
+      if (!(await isIssuer(addr))) return setWerr('Wallet ini belum terdaftar sebagai penerbit di kontrak. Minta admin kontrak menambahkannya dengan addIssuer.');
+      const inst = a.dbRef.current?.institutions.find((i) => i.wallet === ISSUER_WALLET);
+      a.login({ role: 'issuer', wallet: addr, name: inst?.name ?? 'Universitas Nusantara Raya', chain: true });
+    } catch (e) {
+      setWerr((e as { code?: number }).code === 4001 ? 'Permintaan koneksi ditolak di MetaMask.' : friendly(e).replace(' Tidak ada perubahan tersimpan.', ''));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Mode demo: wallet disimulasikan.
   const connect = async (w: string, role: 'issuer' | 'admin') => {
     setWerr('');
     setBusy(w);
@@ -124,8 +142,28 @@ export default function LoginPage() {
         </form>
       ) : (
         <div>
-          <p className="label mt20">Hubungkan wallet penerbit</p>
-          {werr ? <p className="err-msg" role="alert" style={{ marginBottom: 8 }}>{werr}</p> : null}
+          {werr ? <p className="err-msg mt20" role="alert" style={{ marginBottom: 8 }}>{werr}</p> : null}
+          {chainReady() ? (
+            <>
+              <p className="label mt20">Blockchain Sepolia</p>
+              <ul className="list top">
+                <li>
+                  <button type="button" className="row" disabled={!!busy} onClick={connectReal}>
+                    <span className="main">
+                      <span className="t1">MetaMask</span>
+                      <span className="t2">Transaksi asli di jaringan Sepolia</span>
+                    </span>
+                    {busy === 'sepolia' ? (
+                      <span className="busy" aria-live="polite"><span className="spinner" />Menghubungkan</span>
+                    ) : (
+                      <span className="chev"><Icon n="chev" s={16} /></span>
+                    )}
+                  </button>
+                </li>
+              </ul>
+            </>
+          ) : null}
+          <p className="label mt20">{chainReady() ? 'Mode demo (transaksi disimulasikan)' : 'Hubungkan wallet penerbit'}</p>
           <ul className="list top">
             {['MetaMask', 'WalletConnect', 'Coinbase Wallet'].map((w) => (
               <li key={w}>

@@ -19,6 +19,8 @@ export interface Certificate {
   block: number;
   revokedAt?: string;
   reason?: string;
+  /** true jika dicatat di kontrak Sepolia asli, false/undefined untuk data demo. */
+  onchain?: boolean;
 }
 
 export type TxType = 'terbit' | 'cabut' | 'gagal' | 'setuju' | 'nonaktifkan' | 'jeda';
@@ -74,6 +76,8 @@ export interface Session {
   name: string;
   wallet?: string;
   email?: string;
+  /** true jika kampus masuk dengan MetaMask asli dan transaksi dikirim ke Sepolia. */
+  chain?: boolean;
 }
 
 export interface DB {

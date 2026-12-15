@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { DL, Header, Icon } from '@/components/ui';
-import { fmtD, fmtDT } from '@/lib/utils';
+import { fmtD, fmtDT, short } from '@/lib/utils';
+import { CONTRACT_ADDRESS, OnchainCert, addressUrl, chainReady, getCertificate, txUrl } from '@/lib/chain';
 
 export default function ResultPage({
   params,
@@ -21,6 +22,20 @@ export default function ResultPage({
   const hash = searchParams?.hash;
   const logged = useRef(false);
   const checkedAt = useRef(new Date().toISOString());
+  // Status dibaca langsung dari kontrak Sepolia, jadi hasilnya sama di perangkat mana pun.
+  const useChain = chainReady() && id !== 'TIDAK-DITEMUKAN';
+  const [chain, setChain] = useState<{ st: 'idle' | 'loading' | 'ok' | 'error'; c?: OnchainCert }>({ st: useChain ? 'loading' : 'idle' });
+  useEffect(() => {
+    if (!useChain) return;
+    let live = true;
+    getCertificate(id)
+      .then((c) => live && setChain({ st: 'ok', c }))
+      .catch(() => live && setChain({ st: 'error' }));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   // Dibuka langsung dari tautan atau QR kamera HP: catat sebagai pemeriksaan.
   useEffect(() => {
@@ -31,10 +46,27 @@ export default function ResultPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const s = cert ? cert.status : 'tidak';
+  if (chain.st === 'loading') {
+    return (
+      <div className="screen narrow">
+        <Header title="Hasil verifikasi" />
+        <div className="pending" aria-live="polite"><span className="spinner" />Memeriksa blockchain Sepolia…</div>
+      </div>
+    );
+  }
+
+  const oc = chain.st === 'ok' && chain.c && chain.c.status > 0 ? chain.c : null;
+  // Data demo di browser ini yang kebetulan memakai ID sama dengan data di kontrak tidak ditampilkan.
+  const local = oc && cert && !cert.onchain ? undefined : cert;
+  // chain = dibaca dari kontrak; demo = data contoh yang tidak tercatat; lokal = kontrak tidak bisa dihubungi.
+  const source = oc ? 'chain' : local && !local.onchain ? 'demo' : local && chain.st === 'error' ? 'lokal' : null;
+  const s = oc ? (oc.status === 1 ? 'valid' : 'dicabut') : source && local ? local.status : 'tidak';
+  const revokedAt = oc?.revokedAt ? new Date(oc.revokedAt * 1000).toISOString() : local?.revokedAt;
+  // Kontrak sudah aktif tetapi sertifikat ini hanya data contoh di browser.
+  const demo = chainReady() && source === 'demo';
   const text: Record<string, [string, string]> = {
-    valid: ['Valid', 'Cocok dengan catatan blockchain.'],
-    dicabut: ['Dicabut', cert?.revokedAt ? `Dicabut oleh penerbit pada ${fmtD(cert.revokedAt)}.` : 'Dicabut oleh penerbit.'],
+    valid: demo ? ['Valid (data demo)', 'Data contoh, tidak tercatat di blockchain Sepolia.'] : ['Valid', oc ? 'Cocok dengan catatan di blockchain Sepolia.' : 'Cocok dengan catatan blockchain.'],
+    dicabut: ['Dicabut', revokedAt ? `Dicabut oleh penerbit pada ${fmtD(revokedAt)}.` : 'Dicabut oleh penerbit.'],
     tidak: [
       'Tidak ditemukan',
       via === 'PDF'
@@ -44,7 +76,9 @@ export default function ResultPage({
   };
   // Penjelasan dengan bahasa sehari-hari dan apa yang sebaiknya dilakukan pemeriksa.
   const meaning = {
-    valid: `Ijazah ini diterbitkan oleh ${cert?.institution ?? 'kampus'} dan datanya sama dengan yang tercatat di blockchain. Ijazah dapat diterima.`,
+    valid: demo
+      ? 'Ini sertifikat contoh untuk mencoba aplikasi. Sertifikat yang diterbitkan kampus lewat MetaMask akan dicek langsung ke blockchain.'
+      : `Ijazah ini diterbitkan oleh ${local?.institution ?? 'kampus'} dan datanya sama dengan yang tercatat di blockchain. Ijazah dapat diterima.`,
     dicabut: 'Ijazah ini pernah diterbitkan, tetapi sudah ditarik kembali oleh kampus. Jangan gunakan sebagai bukti kelulusan dan minta ijazah terbaru kepada pemiliknya.',
     tidak:
       via === 'PDF'
@@ -65,8 +99,27 @@ export default function ResultPage({
         <p className="band-d">{text[s][1]}</p>
       </section>
       <p className="meaning"><b>Artinya: </b>{meaning}</p>
+      {demo && s === 'dicabut' ? <p className="meta">Ini data demo dan tidak tercatat di blockchain Sepolia.</p> : null}
+      {source === 'lokal' ? <p className="meta">Blockchain tidak bisa dihubungi. Hasil diambil dari data di browser ini.</p> : null}
 
-      {cert ? (
+      {oc && !local ? (
+        <div style={{ marginTop: 8 }}>
+          <DL
+            rows={[
+              ['ID', id, true],
+              ['Penerbit', short(oc.issuer), true],
+              ['Terbit', fmtD(new Date(oc.issuedAt * 1000).toISOString())],
+              ['Hash dokumen', short(`0x${oc.docHash}`), true],
+              ['Jaringan', 'Sepolia']
+            ]}
+          />
+          <p className="meta">Nama, NIM, dan berkas ijazah tidak disimpan di blockchain. Cocokkan dengan dokumen yang diberikan pelamar.</p>
+          <button type="button" className="btn mt20" onClick={() => router.push(`/v/${encodeURIComponent(id)}/history`)}>
+            Lihat riwayat
+          </button>
+          <a className="link block" href={addressUrl(CONTRACT_ADDRESS)} target="_blank" rel="noreferrer">Lihat kontrak di Etherscan</a>
+        </div>
+      ) : source && cert && local ? (
         <div style={{ marginTop: 8 }}>
           <DL
             rows={[
@@ -76,13 +129,16 @@ export default function ResultPage({
               ['Dokumen', cert.type],
               ['Penerbit', cert.institution],
               ['Terbit', fmtD(cert.issuedAt)],
-              cert.status === 'dicabut' ? ['Alasan', cert.reason || '—'] : null
+              s === 'dicabut' ? ['Alasan', cert.reason || '—'] : null
             ]}
           />
           <p className="meta">Diperiksa {fmtDT(checkedAt.current)} lewat {via}</p>
           <button type="button" className="btn mt20" onClick={() => router.push(`/v/${cert.id}/history`)}>
             Lihat riwayat transaksi
           </button>
+          {oc && local.onchain ? (
+            <a className="link block" href={txUrl(cert.txHash)} target="_blank" rel="noreferrer">Lihat transaksi di Etherscan</a>
+          ) : null}
         </div>
       ) : (
         <div>

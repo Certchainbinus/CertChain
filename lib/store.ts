@@ -21,9 +21,11 @@ export const emptyDraft = (): Draft => ({
   hash: ''
 });
 
-export function pushTx(d: DB, t: Omit<Tx, 'hash' | 'block' | 'at'>): Tx {
-  d.block += 3 + Math.floor(Math.random() * 40);
-  const tx: Tx = { hash: `0x${hex(32)}`, block: d.block, at: new Date().toISOString(), ...t };
+/** Catat transaksi. Tanpa `real`, tx hash dan blok dibuat acak (mode demo). */
+export function pushTx(d: DB, t: Omit<Tx, 'hash' | 'block' | 'at'>, real?: { hash: string; block: number }): Tx {
+  if (real) d.block = Math.max(d.block, real.block);
+  else d.block += 3 + Math.floor(Math.random() * 40);
+  const tx: Tx = { hash: real?.hash ?? `0x${hex(32)}`, block: real?.block ?? d.block, at: new Date().toISOString(), ...t };
   d.tx.unshift(tx);
   d.tx = d.tx.slice(0, 300);
   return tx;

@@ -53,8 +53,12 @@ contract CertChain {
         _;
     }
 
+    /// @notice Wallet yang men-deploy menjadi admin sekaligus penerbit pertama,
+    /// supaya bisa langsung menerbitkan tanpa transaksi addIssuer terpisah.
     constructor() {
         owner = msg.sender;
+        isIssuer[msg.sender] = true;
+        emit IssuerAdded(msg.sender);
     }
 
     // ---------- Registri penerbit (admin) ----------

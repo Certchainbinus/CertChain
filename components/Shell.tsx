@@ -6,7 +6,7 @@ import { useApp } from './AppProvider';
 import { TABS, isActive } from './TabBar';
 import { Icon } from './ui';
 import { emptyDraft } from '@/lib/store';
-import { NETWORKS, short } from '@/lib/utils';
+import { short } from '@/lib/utils';
 
 // Navigasi samping untuk versi website (layar lebar). Di HP tidak tampil, diganti tab bar.
 export function SideNav({ path }: { path: string }) {
@@ -56,7 +56,7 @@ export function SideNav({ path }: { path: string }) {
           <p className="side-wallet">
             <span className="dot" />
             <span className="mono">{short(s.wallet)}</span>
-            <span className="t2">{NETWORKS[a.db.settings.network]}</span>
+            <span className="t2">{s.chain ? 'Sepolia (blockchain asli)' : 'Mode demo'}</span>
           </p>
         ) : (
           <p className="side-wallet">

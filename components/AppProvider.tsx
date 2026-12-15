@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { Certificate, DB, Draft, Session } from '@/lib/types';
 import { emptyDraft, load, pushTx, save, seed } from '@/lib/store';
 import { clone, homeFor } from '@/lib/utils';
+import { chainReady, findByHash, friendly, getCertificate, issueOnchain } from '@/lib/chain';
 import WalletModal, { WalletRequest } from './WalletModal';
 import TabBar, { isTabbed } from './TabBar';
 import { PublicNav, SideNav } from './Shell';
@@ -24,7 +25,7 @@ interface AppCtx {
   verifyId: (id: string, via: string, replace?: boolean) => void;
   verifyHash: (hash: string, via: string) => void;
   logCheck: (c: Certificate | undefined, q: string, via: string) => void;
-  issue: () => void;
+  issue: () => Promise<void>;
   issuedFile: { id: string; url: string; name: string } | null;
 }
 
@@ -133,30 +134,53 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     else router.push(url);
   };
 
-  const verifyHash = (hash: string, via: string) => {
+  const verifyHash = async (hash: string, via: string) => {
     const c = dbRef.current?.certs.find((x) => x.docHash === hash);
     logCheck(c, hash, via);
-    router.push(c ? `/v/${c.id}?via=${via}` : `/v/tidak-ditemukan?via=${via}&hash=${hash}`);
+    if (c) return router.push(`/v/${c.id}?via=${via}`);
+    // Tidak ada di data browser ini: cari langsung di kontrak Sepolia.
+    if (chainReady()) {
+      try {
+        const r = await findByHash(hash);
+        if (r.id) return router.push(`/v/${encodeURIComponent(r.id)}?via=${via}`);
+      } catch {
+        setToast('Blockchain tidak bisa dihubungi. Hasil hanya dari data di browser ini.');
+      }
+    }
+    router.push(`/v/tidak-ditemukan?via=${via}&hash=${hash}`);
   };
 
-  // Fase 2: ganti dengan contract.issueCertificate(docHash) lalu simpan data off-chain lewat API.
-  const issue = () => {
+  // Mode demo: transaksi disimulasikan. Mode Sepolia: hash dicatat ke kontrak lewat MetaMask,
+  // sedangkan nama, NIM, dan berkas tetap disimpan di luar blockchain.
+  const issue = async () => {
     const st = dbRef.current as DB;
     const s = st.session as Session;
     const d = draft;
-    const fail = (msg: string) => {
+    const fail = (msg: string): never => {
       update((x) => {
         pushTx(x, { type: 'gagal', label: 'Penerbitan gagal', ref: d.name.trim(), inst: s.name });
         return x;
       });
       throw new Error(msg);
     };
-    if (st.settings.paused) fail('Penerbitan sedang dijeda oleh admin. Tidak ada perubahan tersimpan.');
+    if (!s.chain && st.settings.paused) fail('Penerbitan sedang dijeda oleh admin. Tidak ada perubahan tersimpan.');
     if (st.certs.some((c) => c.docHash === d.hash)) fail('Dokumen ini sudah pernah dicatat. Tidak ada perubahan tersimpan.');
-    const id = `CERT-${new Date().getFullYear()}-${String(st.seq).padStart(3, '0')}`;
+    const mkId = (n: number) => `CERT-${new Date().getFullYear()}-${String(n).padStart(3, '0')}`;
+    let seq = st.seq;
+    let id = mkId(seq);
+    let real: { hash: string; block: number } | undefined;
+    if (s.chain) {
+      try {
+        // Nomor urut disimpan per browser, jadi cari ID yang belum dipakai di kontrak.
+        for (let i = 0; i < 50 && ((await getCertificate(id)).status !== 0 || st.certs.some((c) => c.id === id)); i++) id = mkId(++seq);
+        real = await issueOnchain(s.wallet as string, id, d.hash);
+      } catch (e) {
+        fail(friendly(e));
+      }
+    }
     update((x) => {
-      const tx = pushTx(x, { type: 'terbit', label: 'Penerbitan', ref: id, inst: s.name });
-      x.seq += 1;
+      const tx = pushTx(x, { type: 'terbit', label: 'Penerbitan', ref: id, inst: s.name }, real);
+      x.seq = seq + 1;
       x.certs.unshift({
         id,
         name: d.name.trim(),
@@ -171,7 +195,8 @@ export default function AppProvider({ children }: { children: ReactNode }) {
         status: 'valid',
         docHash: d.hash,
         txHash: tx.hash,
-        block: tx.block
+        block: tx.block,
+        onchain: !!real
       });
       if (!x.users.some((u) => u.role === 'Holder' && u.email === d.email.trim())) {
         x.users.push({ name: d.name.trim(), email: d.email.trim(), role: 'Holder', org: s.name, status: 'aktif' });
