@@ -163,20 +163,21 @@ export default function LoginPage() {
               </ul>
             </>
           ) : null}
-          <p className="label mt20">{chainReady() ? 'Mode demo (transaksi disimulasikan)' : 'Hubungkan wallet penerbit'}</p>
+          <p className="label mt20">Mode demo</p>
           <ul className="list top">
-            {['MetaMask', 'WalletConnect', 'Coinbase Wallet'].map((w) => (
-              <li key={w}>
-                <button type="button" className="row" disabled={!!busy} onClick={() => connect(w, 'issuer')}>
-                  <span className="main t1">{w}</span>
-                  {busy === w ? (
-                    <span className="busy" aria-live="polite"><span className="spinner" />Menghubungkan</span>
-                  ) : (
-                    <span className="chev"><Icon n="chev" s={16} /></span>
-                  )}
-                </button>
-              </li>
-            ))}
+            <li>
+              <button type="button" className="row" disabled={!!busy} onClick={() => connect('demo', 'issuer')}>
+                <span className="main">
+                  <span className="t1">Coba sebagai kampus contoh</span>
+                  <span className="t2">Tanpa wallet, transaksi hanya disimulasikan di browser</span>
+                </span>
+                {busy === 'demo' ? (
+                  <span className="busy" aria-live="polite"><span className="spinner" />Menyiapkan</span>
+                ) : (
+                  <span className="chev"><Icon n="chev" s={16} /></span>
+                )}
+              </button>
+            </li>
           </ul>
         </div>
       )}
