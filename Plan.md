@@ -10,7 +10,7 @@
 | Blockchain | MetaMask (EIP-1193) + RPC publik Sepolia | Kirim transaksi lewat MetaMask, baca kontrak tanpa wallet; ABI ditulis sendiri di `lib/chain.ts` tanpa library tambahan |
 | Hash dokumen | Web Crypto API (SHA-256) | Hash dihitung di browser, file tidak dikirim ke blockchain |
 | Kode QR | qrcode (generate), jsQR (pindai) | Membuat QR sertifikat dan membaca QR dari kamera atau gambar |
-| Hosting | GitHub + Vercel | Push ke `main` otomatis ter-deploy |
+| Hosting | GitHub + Vercel | Website di-deploy dari branch `main` |
 
 ## 2. Detail aplikasi
 
@@ -27,30 +27,30 @@ Status sertifikat: **Valid**, **Dicabut**, **Tidak ditemukan**.
 
 ## 3. Halaman dan route
 
-| Route | Halaman | Backlog |
+| Route | Halaman | Backlog (lihat dokumentasi, bab XIII) |
 | --- | --- | --- |
-| `/` | Masuk (Lulusan, Kampus) + verifikasi tanpa akun | B04, B10 |
-| `/scan` | Pindai QR | B17 |
-| `/verify` | Verifikasi dengan ID atau PDF | B18, B19 |
-| `/v/[id]` | Hasil verifikasi | B20 |
-| `/v/[id]/history` | Riwayat dan detail transaksi | B20 |
-| `/info` | Cara kerja dan FAQ | B21 |
-| `/register` | Daftarkan institusi | B25 |
-| `/issuer` | Beranda issuer | B06 |
-| `/issuer/issue` | Isi data, tinjau, tanda tangan wallet | B06, B07, B08 |
-| `/issuer/issued/[id]` | Sertifikat terbit | B09 |
-| `/issuer/certificates` | Daftar sertifikat dan pencabutan | B14 |
-| `/issuer/log` | Log penerbitan | B15 |
-| `/holder` | Beranda lulusan | B22 |
-| `/holder/certificate/[id]` | Detail sertifikat | B22 |
-| `/holder/share` | Bagikan QR dan tautan | B23 |
-| `/holder/history` | Riwayat verifikasi | B24 |
-| `/admin` | Beranda admin | B29 |
-| `/admin/institutions` | Kelola institusi | B25 |
-| `/admin/users` | Kelola pengguna | B26 |
-| `/admin/transactions` | Log transaksi blockchain | B27 |
-| `/admin/settings` | Pengaturan sistem | B28 |
-| `/profile` | Profil dan wallet | B11 |
+| `/` | Masuk (Lulusan, Kampus) + verifikasi tanpa akun | B02, B08 |
+| `/scan` | Pindai QR | B07 |
+| `/verify` | Verifikasi dengan ID atau PDF | B08 |
+| `/v/[id]` | Hasil verifikasi | B09 |
+| `/v/[id]/history` | Riwayat dan detail transaksi | B09 |
+| `/info` | Cara kerja dan FAQ | - |
+| `/register` | Daftarkan institusi | B11 |
+| `/issuer` | Beranda issuer | B03 |
+| `/issuer/issue` | Isi data, tinjau, tanda tangan wallet | B03, B04 |
+| `/issuer/issued/[id]` | Sertifikat terbit | B05 |
+| `/issuer/certificates` | Daftar sertifikat dan pencabutan | B06 |
+| `/issuer/log` | Log penerbitan | B06 |
+| `/holder` | Beranda lulusan | B10 |
+| `/holder/certificate/[id]` | Detail sertifikat | B10 |
+| `/holder/share` | Bagikan QR dan tautan | B10 |
+| `/holder/history` | Riwayat verifikasi | B10 |
+| `/admin` | Beranda admin | B12 |
+| `/admin/institutions` | Kelola institusi | B11 |
+| `/admin/users` | Kelola pengguna | B12 |
+| `/admin/transactions` | Log transaksi blockchain | B12 |
+| `/admin/settings` | Pengaturan sistem | B12 |
+| `/profile` | Profil dan wallet | B02 |
 
 ## 4. Struktur folder
 
@@ -112,15 +112,16 @@ interface Certificate {
 - [x] Generate QR berisi tautan `/v/[id]` dan baca QR dari kamera atau gambar
 
 **Fase 2: Hubungkan ke blockchain**
-- [x] Login wallet sungguhan dengan MetaMask dan cek `isIssuer` ke kontrak (B04)
-- [x] Penerbitan, pencabutan, dan verifikasi lewat `lib/chain.ts`, mode demo tetap tersedia
-- [x] Deploy `CertChain.sol` ke Sepolia dan isi alamatnya di `lib/chain.ts` (B01–B03), alamat `0xe3307b8d36a3ac7c3dc9e918f1e2889f6124f7f7`
-- [ ] Kelola wallet penerbit dari halaman admin (`addIssuer`, `removeIssuer`)
+- [x] Login wallet sungguhan dengan MetaMask dan cek `isIssuer` ke kontrak (B02)
+- [x] Penerbitan, pencabutan, dan verifikasi lewat `lib/chain.ts`, mode demo tetap tersedia (B04, B06, B08, B09)
+- [x] Deploy `CertChain.sol` ke Sepolia, verifikasi kodenya di Etherscan, dan isi alamatnya di `lib/chain.ts` (B01), alamat `0xe3307b8d36a3ac7c3dc9e918f1e2889f6124f7f7`
+- [ ] Kelola wallet penerbit dan jeda penerbitan dari halaman admin (`addIssuer`, `removeIssuer`, `setPaused`) (B11, B12)
 
 **Fase 3: Backend dan deploy**
 - [x] Push ke GitHub dan deploy ke Vercel
 - [ ] API untuk data off-chain (profil, PDF, log) dan login lulusan di backend
-- [ ] Uji alur penuh di Sepolia (B32)
+- [x] Uji terbit, cabut, dan verifikasi di Sepolia lewat website yang sudah di-deploy
+- [ ] Ukur waktu verifikasi di Sepolia (T32)
 
 ## 7. Deploy ke Vercel
 
