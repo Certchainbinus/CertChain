@@ -1,8 +1,8 @@
 import type { Certificate, DB, DocType, Draft, Tx } from './types';
 import { CONTRACT, ISSUER_WALLET, PROGRAMS, UNR, byAtDesc, hex } from './utils';
 
-// Fase 1: data disimpan di localStorage browser.
-// Fase 2: ganti fungsi di file ini dengan pemanggilan smart contract (lib/contract.ts).
+// Data off-chain (nama, NIM, berkas, log) dan data contoh disimpan di localStorage browser.
+// Data on-chain ditulis dan dibaca lewat lib/chain.ts. Fase 3: pindahkan data off-chain ke backend.
 
 const KEY = 'certchain-demo-v2';
 /** SHA-256 dari "demo1234", kata sandi akun lulusan contoh. */
