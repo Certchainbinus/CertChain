@@ -21,6 +21,8 @@ export interface Certificate {
   reason?: string;
   /** true jika dicatat di kontrak Sepolia asli, false/undefined untuk data demo. */
   onchain?: boolean;
+  /** true jika file PDF aslinya tersimpan di server dan bisa diunduh lulusan. */
+  hasFile?: boolean;
 }
 
 export type TxType = 'terbit' | 'cabut' | 'gagal' | 'setuju' | 'nonaktifkan' | 'jeda';
@@ -78,6 +80,8 @@ export interface Session {
   email?: string;
   /** true jika kampus masuk dengan MetaMask asli dan transaksi dikirim ke Sepolia. */
   chain?: boolean;
+  /** true jika lulusan masuk lewat akun di backend (bukan akun demo di browser). */
+  api?: boolean;
 }
 
 export interface DB {

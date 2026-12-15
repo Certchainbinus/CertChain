@@ -6,6 +6,7 @@ import { useApp } from '@/components/AppProvider';
 import { DL, Header, Icon } from '@/components/ui';
 import { fmtD, fmtDT, short } from '@/lib/utils';
 import { CONTRACT_ADDRESS, OnchainCert, addressUrl, chainReady, getCertificate, txUrl } from '@/lib/chain';
+import { PublicCert, api, backend } from '@/lib/api';
 
 export default function ResultPage({
   params,
@@ -37,14 +38,30 @@ export default function ResultPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Dibuka langsung dari tautan atau QR kamera HP: catat sebagai pemeriksaan.
+  // Nama, program studi, dan alasan pencabutan disimpan di server kampus, bukan di blockchain.
+  const [meta, setMeta] = useState<PublicCert | null>(null);
   useEffect(() => {
-    if (!searchParams?.via && !logged.current) {
-      logged.current = true;
-      a.logCheck(cert, id, 'tautan');
-    }
+    if (!useChain || id === 'TIDAK-DITEMUKAN') return;
+    let live = true;
+    backend()
+      .then((be) => (be.db ? api<PublicCert>(`/api/certificates/${encodeURIComponent(id)}`) : null))
+      .then((m) => live && m && setMeta(m))
+      .catch(() => null);
+    return () => {
+      live = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [id]);
+
+  // Catat pemeriksaan sekali, setelah hasilnya diketahui (termasuk hasil dari kontrak).
+  useEffect(() => {
+    if (logged.current || chain.st === 'loading') return;
+    logged.current = true;
+    const found = chain.st === 'ok' && chain.c && chain.c.status > 0 ? chain.c : null;
+    const result = found ? (found.status === 1 ? 'valid' : 'dicabut') : cert && id !== 'TIDAK-DITEMUKAN' ? cert.status : 'tidak';
+    a.logCheck(result === 'tidak' ? null : id, via === 'PDF' && hash ? hash : id, via, result);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chain.st]);
 
   if (chain.st === 'loading') {
     return (
@@ -78,7 +95,7 @@ export default function ResultPage({
   const meaning = {
     valid: demo
       ? 'Ini sertifikat contoh untuk mencoba aplikasi. Sertifikat yang diterbitkan kampus lewat MetaMask akan dicek langsung ke blockchain.'
-      : `Ijazah ini diterbitkan oleh ${local?.institution ?? 'kampus'} dan datanya sama dengan yang tercatat di blockchain. Ijazah dapat diterima.`,
+      : `Ijazah ini diterbitkan oleh ${local?.institution ?? meta?.institution ?? 'kampus'} dan datanya sama dengan yang tercatat di blockchain. Ijazah dapat diterima.`,
     dicabut: 'Ijazah ini pernah diterbitkan, tetapi sudah ditarik kembali oleh kampus. Jangan gunakan sebagai bukti kelulusan dan minta ijazah terbaru kepada pemiliknya.',
     tidak:
       via === 'PDF'
@@ -102,7 +119,26 @@ export default function ResultPage({
       {demo && s === 'dicabut' ? <p className="meta">Ini data demo dan tidak tercatat di blockchain Sepolia.</p> : null}
       {source === 'lokal' ? <p className="meta">Blockchain tidak bisa dihubungi. Hasil diambil dari data di browser ini.</p> : null}
 
-      {oc && !local ? (
+      {oc && !local && meta ? (
+        <div style={{ marginTop: 8 }}>
+          <DL
+            rows={[
+              ['ID', id, true],
+              ['Nama', meta.name],
+              ['Program studi', meta.program],
+              ['Dokumen', meta.type],
+              ['Penerbit', meta.institution],
+              ['Terbit', fmtD(new Date(oc.issuedAt * 1000).toISOString())],
+              s === 'dicabut' ? ['Alasan', meta.reason || '—'] : null
+            ]}
+          />
+          <p className="meta">Status dibaca dari blockchain Sepolia. Nama dan program studi dari server kampus. Diperiksa {fmtDT(checkedAt.current)} lewat {via}</p>
+          <button type="button" className="btn mt20" onClick={() => router.push(`/v/${encodeURIComponent(id)}/history`)}>
+            Lihat riwayat transaksi
+          </button>
+          <a className="link block" href={txUrl(meta.txHash)} target="_blank" rel="noreferrer">Lihat transaksi di Etherscan</a>
+        </div>
+      ) : oc && !local ? (
         <div style={{ marginTop: 8 }}>
           <DL
             rows={[

@@ -1,17 +1,56 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '@/components/AppProvider';
 import { Field } from '@/components/ui';
 import { pushTx } from '@/lib/store';
 import type { Settings } from '@/lib/types';
 import { NETWORKS, WALLET_RE, short } from '@/lib/utils';
+import { CONTRACT_ADDRESS, addressUrl, friendly, isPaused, setPausedOnchain } from '@/lib/chain';
 
 export default function SettingsPage() {
   const a = useApp();
   const st = a.db.settings;
   const [f, setF] = useState({ network: st.network, contract: st.contract, gasLimit: String(st.gasLimit), paused: st.paused });
   const [er, setEr] = useState<{ contract?: string; gas?: string }>({});
+  // Admin dengan wallet asli: jeda penerbitan memanggil setPaused di kontrak Sepolia.
+  const chain = !!a.db.session?.chain;
+  const [onchainPaused, setOnchainPaused] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!chain) return;
+    isPaused()
+      .then((p) => {
+        setOnchainPaused(p);
+        setF((x) => ({ ...x, paused: p }));
+      })
+      .catch(() => a.toast('Status jeda di kontrak tidak bisa dibaca. Coba muat ulang halaman.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chain]);
+
+  const saveChain = () => {
+    if (onchainPaused === null) return a.toast('Status kontrak belum terbaca.');
+    if (f.paused === onchainPaused) return a.toast('Tidak ada perubahan.');
+    a.openWallet({
+      real: true,
+      rows: [['Aksi', f.paused ? 'Jeda penerbitan' : 'Lanjutkan penerbitan'], ['Fungsi kontrak', `setPaused(${f.paused})`, true], ['Kontrak', short(CONTRACT_ADDRESS), true], ['Jaringan', 'Sepolia']],
+      run: async () => {
+        let real: { hash: string; block: number };
+        try {
+          real = await setPausedOnchain(a.db.session?.wallet as string, f.paused);
+        } catch (e) {
+          throw new Error(friendly(e));
+        }
+        a.update((d) => {
+          d.settings.paused = f.paused;
+          pushTx(d, { type: 'jeda', label: f.paused ? 'Penerbitan dijeda' : 'Penerbitan dilanjutkan', ref: 'Kontrak', inst: 'Admin' }, real);
+          return d;
+        });
+        setOnchainPaused(f.paused);
+        a.toast(f.paused ? 'Penerbitan dijeda di kontrak.' : 'Penerbitan dilanjutkan.');
+      },
+      onReject: () => a.toast('Transaksi dibatalkan. Tidak ada perubahan.')
+    });
+  };
 
   const saveIt = () => {
     const x: { contract?: string; gas?: string } = {};
@@ -36,6 +75,31 @@ export default function SettingsPage() {
   return (
     <div className="screen narrow">
       <h1 className="h1">Pengaturan sistem</h1>
+      {chain ? (
+        <>
+          <ul className="list top mt20">
+            <li className="row" style={{ minHeight: 50 }}><span className="main t1">Jaringan</span><span className="t2">Sepolia Testnet</span></li>
+            <li className="row" style={{ minHeight: 50 }}>
+              <span className="main t1">Kontrak</span>
+              <a className="link mono" href={addressUrl(CONTRACT_ADDRESS)} target="_blank" rel="noreferrer">{short(CONTRACT_ADDRESS)}</a>
+            </li>
+            <li className="row" style={{ minHeight: 50 }}>
+              <span className="main t1">Status penerbitan</span>
+              <span className="t2">{onchainPaused === null ? 'Membaca…' : onchainPaused ? 'Dijeda' : 'Berjalan'}</span>
+            </li>
+          </ul>
+          <ul className="list top mt20">
+            <li>
+              <label className="row" style={{ minHeight: 52 }}>
+                <span className="main t1">Jeda semua penerbitan</span>
+                <input type="checkbox" checked={f.paused} disabled={onchainPaused === null} onChange={(e) => setF({ ...f, paused: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} />
+              </label>
+            </li>
+          </ul>
+          <button type="button" className="btn mt24" onClick={saveChain}>Simpan ke kontrak</button>
+        </>
+      ) : (
+      <>
       <fieldset style={{ border: 0, margin: '20px 0 0', padding: 0 }}>
         <legend className="label">Jaringan</legend>
         <ul className="list top">
@@ -75,6 +139,8 @@ export default function SettingsPage() {
         </li>
       </ul>
       <button type="button" className="btn mt24" onClick={saveIt}>Simpan</button>
+      </>
+      )}
       <ul className="list top mt24">
         <li>
           <button type="button" className="row" onClick={a.resetDemo}>

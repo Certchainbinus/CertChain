@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/AppProvider';
 import { friendly, revokeOnchain } from '@/lib/chain';
+import { api, backend } from '@/lib/api';
 import { Icon, Tabs, Tag } from '@/components/ui';
 import { pushTx } from '@/lib/store';
 import type { Certificate } from '@/lib/types';
@@ -39,6 +40,11 @@ export default function CertificatesPage() {
           } catch (e) {
             throw new Error(friendly(e));
           }
+          // Alasan pencabutan disimpan di server (tidak di blockchain). Kegagalan di sini tidak membatalkan pencabutan.
+          const tx = real.hash;
+          void backend()
+            .then((be) => (be.db ? api(`/api/certificates/${encodeURIComponent(c.id)}/revoke`, { body: { txHash: tx, reason } }) : null))
+            .catch(() => a.toast('Sertifikat dicabut di blockchain, tetapi alasannya gagal disimpan ke server.'));
         }
         a.update((d) => {
           const x = d.certs.find((y) => y.id === c.id)!;
