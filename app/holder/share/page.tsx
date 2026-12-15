@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '@/components/AppProvider';
 import { Header, QrImg, Tabs, verifyUrl } from '@/components/ui';
 import { copyText } from '@/lib/utils';
@@ -10,7 +10,16 @@ export default function SharePage({ searchParams }: { searchParams: { id?: strin
   const certs = a.db.certs.filter((c) => c.email === a.db.session?.email).sort((x, y) => x.id.localeCompare(y.id));
   const [id, setId] = useState(searchParams?.id || certs[0]?.id);
   const c = certs.find((x) => x.id === id);
-  const fromTab = !searchParams?.id;
+  // Halaman ini dirender statis, jadi searchParams dari props kosong di Vercel. ?id dibaca langsung dari URL.
+  const [linked, setLinked] = useState(searchParams?.id || '');
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('id');
+    if (v) {
+      setLinked(v);
+      setId(v);
+    }
+  }, []);
+  const fromTab = !linked;
 
   if (!c) {
     return (

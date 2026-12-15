@@ -14,7 +14,8 @@ function ProfileView() {
   let rows: Row[];
 
   if (s.role === 'issuer') {
-    const inst = a.db.institutions.find((i) => i.wallet === s.wallet);
+    // Login MetaMask Sepolia memakai wallet asli, jadi data institusi dicocokkan lewat nama.
+    const inst = a.db.institutions.find((i) => i.wallet === s.wallet) ?? (s.chain ? a.db.institutions.find((i) => i.name === s.name) : undefined);
     title = 'Institusi';
     sub = 'Biro Akademik';
     rows = [
